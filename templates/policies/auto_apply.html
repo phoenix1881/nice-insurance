@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% block title %}Apply for Auto Insurance — NICE Insurance{% endblock %}
+{% block content %}
+
+<nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice mb-2">
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+  {% if current_user.is_employee %}
+  <li class="breadcrumb-item"><a href="{{ url_for('policies.auto_list') }}">Auto Policies</a></li>
+  {% endif %}
+  <li class="breadcrumb-item active">Apply for Auto Insurance</li>
+</ol></nav>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <!-- Header banner -->
+    <div class="card mb-4" style="background:linear-gradient(135deg,var(--nice-navy),var(--nice-blue));color:#fff;border-radius:14px;">
+      <div class="card-body py-4 px-4">
+        <div class="d-flex align-items-center gap-3">
+          <span style="font-size:2.5rem;">🚗</span>
+          <div>
+            <h4 class="fw-bold mb-1">Auto Insurance Application</h4>
+            <p class="mb-0 opacity-75 small">
+              Fill in your policy, vehicle, and driver details below.
+              Everything is created together in one step.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <form method="POST" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <!-- ── SECTION 1: Policy ─────────────────────────────────────────── -->
+      <div class="card mb-4">
+        <div class="card-header-nice">
+          <span class="badge bg-white text-dark me-2">1</span>
+          <i class="bi bi-file-text me-2"></i>Policy Details
+        </div>
+        <div class="card-body p-4">
+
+          {% if current_user.is_employee %}
+          <div class="mb-3">
+            <label class="form-label">Customer <span class="text-danger">*</span></label>
+            <select class="form-select" name="customer_id" required>
+              <option value="">— Select customer —</option>
+              {% for c in customers %}
+              <option value="{{ c.CUSTOMER_ID }}">
+                #{{ c.CUSTOMER_ID }} — {{ c.CUSTOMER_FNAME }} {{ c.CUSTOMER_LNAME }}
+              </option>
+              {% endfor %}
+            </select>
+            <div class="form-text text-muted">Only customers with type A or B listed.</div>
+          </div>
+          {% else %}
+          <!-- Customer auto-assigned for logged-in customer -->
+          <input type="hidden" name="customer_id" value="{{ customers[0].CUSTOMER_ID }}">
+          <div class="alert alert-info py-2 small mb-3">
+            <i class="bi bi-person-check me-1"></i>
+            Policy will be assigned to your account:
+            <strong>{{ customers[0].CUSTOMER_FNAME }} {{ customers[0].CUSTOMER_LNAME }}</strong>
+          </div>
+          {% endif %}
+
+          <div class="row g-3 mb-3">
+            <div class="col">
+              <label class="form-label">Coverage Start Date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" name="start_date" required>
+            </div>
+            <div class="col">
+              <label class="form-label">Coverage End Date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" name="end_date" required>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col">
+              <label class="form-label">Annual Premium ($) <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" class="form-control" name="premium"
+                       step="0.01" min="0.01" required placeholder="0.00">
+              </div>
+            </div>
+            <div class="col">
+              <label class="form-label">Status <span class="text-danger">*</span></label>
+              <select class="form-select" name="status">
+                <option value="C" selected>Current</option>
+                <option value="E">Expired</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── SECTION 2: Vehicle ────────────────────────────────────────── -->
+      <div class="card mb-4">
+        <div class="card-header-nice">
+          <span class="badge bg-white text-dark me-2">2</span>
+          <i class="bi bi-car-front me-2"></i>Vehicle Details
+        </div>
+        <div class="card-body p-4">
+
+          <div class="mb-3">
+            <label class="form-label">VIN (Vehicle Identification Number) <span class="text-danger">*</span></label>
+            <input type="text" class="form-control font-monospace text-uppercase"
+                   name="vin" maxlength="17" minlength="17" required
+                   placeholder="e.g. 1HGBH41JXMN109186"
+                   oninput="this.value=this.value.toUpperCase()">
+            <div class="form-text text-muted">Exactly 17 characters — found on the dashboard or door jamb.</div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col">
+              <label class="form-label">Make <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="make" required placeholder="e.g. Toyota">
+            </div>
+            <div class="col">
+              <label class="form-label">Model <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="model" required placeholder="e.g. Camry">
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col">
+              <label class="form-label">Year <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" name="year"
+                     min="1900" max="2100" required placeholder="e.g. 2022">
+            </div>
+            <div class="col">
+              <label class="form-label">Ownership Status <span class="text-danger">*</span></label>
+              <select class="form-select" name="vstatus" required>
+                <option value="">— Select —</option>
+                <option value="O">Owned outright</option>
+                <option value="F">Financed (loan)</option>
+                <option value="L">Leased</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── SECTION 3: Primary Driver ─────────────────────────────────── -->
+      <div class="card mb-4">
+        <div class="card-header-nice">
+          <span class="badge bg-white text-dark me-2">3</span>
+          <i class="bi bi-person-badge me-2"></i>Primary Driver
+        </div>
+        <div class="card-body p-4">
+
+          <div class="mb-3">
+            <label class="form-label">Driver's License Number <span class="text-danger">*</span></label>
+            <input type="text" class="form-control font-monospace text-uppercase"
+                   name="license_num" maxlength="15" required
+                   placeholder="e.g. NY1234567"
+                   oninput="this.value=this.value.toUpperCase()">
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col">
+              <label class="form-label">First Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="driver_fname" required placeholder="Jane">
+            </div>
+            <div class="col">
+              <label class="form-label">Last Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="driver_lname" required placeholder="Smith">
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Date of Birth <span class="text-danger">*</span></label>
+            <input type="date" class="form-control" name="driver_dob" required>
+            <div class="form-text text-muted">Age is calculated automatically from date of birth.</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── Summary notice ────────────────────────────────────────────── -->
+      <div class="alert alert-success d-flex gap-2 align-items-start mb-4">
+        <i class="bi bi-shield-check fs-5 mt-1"></i>
+        <div class="small">
+          <strong>One-step application:</strong> Submitting this form will create your
+          auto policy, register your vehicle, and add the primary driver — all in a
+          single transaction. Additional drivers can be added from the Vehicles → Drivers section.
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-nice-primary px-5 py-2">
+          <i class="bi bi-shield-check me-2"></i>Submit Application
+        </button>
+        <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn btn-outline-secondary px-4">
+          Cancel
+        </a>
+      </div>
+
+    </form>
+  </div>
+</div>
+{% endblock %}

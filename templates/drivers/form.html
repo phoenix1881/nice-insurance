@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Driver — NICE Insurance{% endblock %}
+{% block content %}
+
+<nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice mb-2">
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('vehicles.driver_list') }}">Drivers</a></li>
+  <li class="breadcrumb-item active">{{ action }}</li>
+</ol></nav>
+
+<div class="card mx-auto" style="max-width:520px;">
+  <div class="card-header-nice"><i class="bi bi-person-badge me-2"></i>{{ action }} Driver</div>
+  <div class="card-body p-4">
+    <form method="POST" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="mb-3">
+        <label class="form-label">Vehicle <span class="text-danger">*</span></label>
+        <select class="form-select" name="vehicle_id" required>
+          <option value="">— Select vehicle —</option>
+          {% for v in vehicles %}
+          <option value="{{ v.VEHICLE_ID }}"
+            {{ 'selected' if driver and driver.VEHICLE_ID == v.VEHICLE_ID }}>
+            #{{ v.VEHICLE_ID }} — {{ v.VEHICLE_MAKE }} {{ v.VEHICLE_MODEL }} ({{ v.VEHICLE_VIN }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col">
+          <label class="form-label">First Name <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" name="fname" required
+                 value="{{ driver.DRIVER_FNAME if driver else '' }}">
+        </div>
+        <div class="col">
+          <label class="form-label">Last Name <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" name="lname" required
+                 value="{{ driver.DRIVER_LNAME if driver else '' }}">
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col">
+          <label class="form-label">License Number <span class="text-danger">*</span></label>
+          <input type="text" class="form-control font-monospace text-uppercase"
+                 name="license_num" required maxlength="15"
+                 value="{{ driver.LICENSE_NUM if driver else '' }}">
+        </div>
+        <div class="col">
+          <label class="form-label">Date of Birth <span class="text-danger">*</span></label>
+          <input type="date" class="form-control" name="dob" required
+                 value="{{ driver.DRIVER_DOB if driver else '' }}">
+          <div class="form-text text-muted">Age is derived automatically.</div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-nice-primary px-4">
+          <i class="bi bi-check-lg me-1"></i>{{ action }} Driver
+        </button>
+        <a href="{{ url_for('vehicles.driver_list') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

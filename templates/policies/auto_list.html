@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Auto Policies — NICE Insurance{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+      <li class="breadcrumb-item active">Auto Policies</li>
+    </ol></nav>
+    <h3>Auto Policies</h3>
+  </div>
+  <a href="{{ url_for('policies.auto_create') }}" class="btn btn-nice-primary">
+    <i class="bi bi-plus-circle me-1"></i>New Policy
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-header-nice">
+    <i class="bi bi-car-front me-2"></i>All Auto Policies
+    <span class="badge bg-light text-dark ms-2">{{ policies|length }}</span>
+  </div>
+  <div class="card-body p-0">
+    {% if policies %}
+    <div class="table-responsive">
+      <table class="table table-nice mb-0">
+        <thead>
+          <tr><th>ID</th><th>Customer</th><th>Start</th><th>End</th><th>Premium</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for p in policies %}
+          <tr>
+            <td><code>#{{ p.AUTO_POLICY_ID }}</code></td>
+            <td>
+              <a href="{{ url_for('customers.detail', cid=p.CUSTOMER_ID) }}">
+                {{ p.CUSTOMER_FNAME }} {{ p.CUSTOMER_LNAME }}
+              </a>
+            </td>
+            <td>{{ p.START_DATE }}</td>
+            <td>{{ p.END_DATE }}</td>
+            <td><strong>${{ "%.2f"|format(p.AUTO_PREMIUM) }}</strong></td>
+            <td>
+              <span class="badge {% if p.STATUS == 'C' %}badge-current{% else %}badge-expired{% endif %}">
+                {{ 'Current' if p.STATUS == 'C' else 'Expired' }}
+              </span>
+            </td>
+            <td>
+              <div class="d-flex gap-1">
+                <a href="{{ url_for('policies.auto_edit', pid=p.AUTO_POLICY_ID) }}"
+                   class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                <form method="POST"
+                      action="{{ url_for('policies.auto_delete', pid=p.AUTO_POLICY_ID) }}"
+                      class="delete-form d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-outline-danger" type="submit">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <span class="ei">🚗</span>
+      <p>No auto policies yet.</p>
+      <a href="{{ url_for('policies.auto_create') }}" class="btn btn-nice-primary">Create First Policy</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

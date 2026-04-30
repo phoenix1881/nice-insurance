@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% block title %}Employee Dashboard — NICE Insurance{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h3>Employee Dashboard</h3>
+    <p class="page-subtitle">{{ current_user.email }}</p>
+  </div>
+  <span class="badge-role employee">Employee</span>
+</div>
+
+<!-- Stat cards -->
+<div class="row g-4 mb-5">
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card bg-stat-blue">
+      <div class="stat-icon">👥</div>
+      <div class="stat-number">{{ stats.customers }}</div>
+      <div class="stat-label">Total Customers</div>
+      <a href="{{ url_for('customers.list_customers') }}" class="stat-link">View all →</a>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card bg-stat-teal">
+      <div class="stat-icon">🏠</div>
+      <div class="stat-number">{{ stats.home_policies }}</div>
+      <div class="stat-label">Home Policies</div>
+      <a href="{{ url_for('policies.home_list') }}" class="stat-link">View all →</a>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card bg-stat-purple">
+      <div class="stat-icon">🚗</div>
+      <div class="stat-number">{{ stats.auto_policies }}</div>
+      <div class="stat-label">Auto Policies</div>
+      <a href="{{ url_for('policies.auto_list') }}" class="stat-link">View all →</a>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card bg-stat-orange">
+      <div class="stat-icon">🚙</div>
+      <div class="stat-number">{{ stats.vehicles }}</div>
+      <div class="stat-label">Insured Vehicles</div>
+      <a href="{{ url_for('vehicles.vehicle_list') }}" class="stat-link">View all →</a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Recent customers -->
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header-nice">
+        <i class="bi bi-people me-2"></i>Recent Customers
+        <a href="{{ url_for('customers.create') }}" class="btn btn-sm btn-light ms-auto">
+          <i class="bi bi-plus"></i> Add
+        </a>
+      </div>
+      <div class="card-body p-0">
+        {% if recent %}
+        <table class="table table-nice mb-0">
+          <thead>
+            <tr><th>ID</th><th>Name</th><th>Type</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for c in recent %}
+            <tr>
+              <td><code>#{{ c.CUSTOMER_ID }}</code></td>
+              <td>{{ c.CUSTOMER_FNAME }} {{ c.CUSTOMER_LNAME }}</td>
+              <td>
+                {% if c.CUST_TYPE == 'A' %}
+                  <span class="badge badge-type-a">Auto</span>
+                {% elif c.CUST_TYPE == 'H' %}
+                  <span class="badge badge-type-h">Home</span>
+                {% else %}
+                  <span class="badge badge-type-b">Both</span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="{{ url_for('customers.detail', cid=c.CUSTOMER_ID) }}"
+                   class="btn btn-sm btn-outline-secondary">View</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+          <span class="ei">👥</span>
+          <p>No customers yet.</p>
+          <a href="{{ url_for('customers.create') }}" class="btn btn-nice-primary">Add First Customer</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header-nice"><i class="bi bi-lightning me-2"></i>Quick Actions</div>
+      <div class="card-body p-3">
+        <div class="action-list">
+          <a href="{{ url_for('customers.create') }}" class="action-btn">
+            <span class="action-icon"><i class="bi bi-person-plus"></i></span>New Customer
+          </a>
+          <a href="{{ url_for('policies.home_create') }}" class="action-btn">
+            <span class="action-icon"><i class="bi bi-house"></i></span>New Home Policy
+          </a>
+          <a href="{{ url_for('policies.auto_apply') }}" class="action-btn primary">
+            <span class="action-icon"><i class="bi bi-lightning-charge"></i></span>Auto Insurance Application
+          </a>
+          <a href="{{ url_for('vehicles.vehicle_create') }}" class="action-btn">
+            <span class="action-icon"><i class="bi bi-truck"></i></span>Add Vehicle
+          </a>
+          <a href="{{ url_for('vehicles.driver_create') }}" class="action-btn">
+            <span class="action-icon"><i class="bi bi-person-badge"></i></span>Add Driver
+          </a>
+          <a href="{{ url_for('analytics.analytics') }}" class="action-btn primary">
+            <span class="action-icon"><i class="bi bi-bar-chart"></i></span>Business Analytics
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

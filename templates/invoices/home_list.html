@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Home Invoices — NICE Insurance{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+      <li class="breadcrumb-item active">Home Invoices</li>
+    </ol></nav>
+    <h3>Home Invoices</h3>
+  </div>
+  <a href="{{ url_for('payments.home_payment_create') }}" class="btn btn-nice-primary">
+    <i class="bi bi-credit-card me-1"></i>Record Payment
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-header-nice">
+    <i class="bi bi-receipt me-2"></i>Home Invoices
+    <span class="badge bg-light text-dark ms-2">{{ invoices|length }}</span>
+  </div>
+  <div class="card-body p-0">
+    {% if invoices %}
+    <div class="table-responsive">
+      <table class="table table-nice mb-0">
+        <thead>
+          <tr><th>Invoice ID</th><th>Customer</th><th>Policy</th><th>Invoice Date</th><th>Due Date</th><th>Amount Due</th></tr>
+        </thead>
+        <tbody>
+          {% for inv in invoices %}
+          <tr>
+            <td><code>#{{ inv.INVOICE_ID }}</code></td>
+            <td>{{ inv.CUSTOMER_FNAME }} {{ inv.CUSTOMER_LNAME }}</td>
+            <td><code>#{{ inv.HOME_POLICY_ID }}</code></td>
+            <td>{{ inv.INVOICE_DATE }}</td>
+            <td>
+              {% set today = namespace(val=None) %}
+              <span class="{{ 'text-danger fw-semibold' if inv.DUE_DATE|string < '2026-04-28' else '' }}">
+                {{ inv.DUE_DATE }}
+              </span>
+            </td>
+            <td><strong>${{ "%.2f"|format(inv.PAYMENT_DUE) }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <span class="ei">🧾</span>
+      <p>No home invoices found.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

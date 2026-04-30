@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}My Dashboard — NICE Insurance{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h3>My Dashboard</h3>
+    <p class="page-subtitle">{{ current_user.email }}</p>
+  </div>
+  <span class="badge-role">Customer</span>
+</div>
+
+<div class="row g-4">
+  <!-- Home Policies -->
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header-nice">
+        <i class="bi bi-house me-2"></i>My Home Policies
+        <a href="{{ url_for('invoices.home_invoices') }}" class="btn btn-sm btn-light ms-auto">Invoices</a>
+      </div>
+      <div class="card-body p-0">
+        {% if home_policies %}
+        <table class="table table-nice mb-0">
+          <thead><tr><th>Policy ID</th><th>Premium</th><th>Status</th><th>Expires</th></tr></thead>
+          <tbody>
+            {% for p in home_policies %}
+            <tr>
+              <td><code>#{{ p.HOME_POLICY_ID }}</code></td>
+              <td>${{ "%.2f"|format(p.PREMIUM_AMOUNT) }}</td>
+              <td>
+                <span class="badge {% if p.STATUS == 'C' %}badge-current{% else %}badge-expired{% endif %}">
+                  {{ 'Current' if p.STATUS == 'C' else 'Expired' }}
+                </span>
+              </td>
+              <td class="text-muted">{{ p.END_DATE }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><span class="ei">🏠</span><p>No home policies found.</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto Policies -->
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header-nice">
+        <i class="bi bi-car-front me-2"></i>My Auto Policies
+        <a href="{{ url_for('invoices.auto_invoices') }}" class="btn btn-sm btn-light ms-auto">Invoices</a>
+      </div>
+      <div class="card-body p-0">
+        {% if auto_policies %}
+        <table class="table table-nice mb-0">
+          <thead><tr><th>Policy ID</th><th>Premium</th><th>Status</th><th>Expires</th></tr></thead>
+          <tbody>
+            {% for p in auto_policies %}
+            <tr>
+              <td><code>#{{ p.AUTO_POLICY_ID }}</code></td>
+              <td>${{ "%.2f"|format(p.AUTO_PREMIUM) }}</td>
+              <td>
+                <span class="badge {% if p.STATUS == 'C' %}badge-current{% else %}badge-expired{% endif %}">
+                  {{ 'Current' if p.STATUS == 'C' else 'Expired' }}
+                </span>
+              </td>
+              <td class="text-muted">{{ p.END_DATE }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><span class="ei">🚗</span><p>No auto policies found.</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header-nice"><i class="bi bi-lightning me-2"></i>Quick Actions</div>
+      <div class="card-body p-3">
+        <div class="row g-2">
+          <div class="col-sm-6 col-md-4 col-lg-3">
+            <a href="{{ url_for('invoices.home_invoices') }}" class="action-btn">
+              <span class="action-icon"><i class="bi bi-receipt"></i></span>Home Invoices
+            </a>
+          </div>
+          <div class="col-sm-6 col-md-4 col-lg-3">
+            <a href="{{ url_for('invoices.auto_invoices') }}" class="action-btn">
+              <span class="action-icon"><i class="bi bi-receipt"></i></span>Auto Invoices
+            </a>
+          </div>
+          <div class="col-sm-6 col-md-4 col-lg-3">
+            <a href="{{ url_for('policies.auto_apply') }}" class="action-btn primary">
+              <span class="action-icon"><i class="bi bi-lightning-charge"></i></span>Apply for Auto Insurance
+            </a>
+          </div>
+          <div class="col-sm-6 col-md-4 col-lg-3">
+            <a href="{{ url_for('payments.home_payment_create') }}" class="action-btn">
+              <span class="action-icon"><i class="bi bi-credit-card"></i></span>Pay Home Invoice
+            </a>
+          </div>
+          <div class="col-sm-6 col-md-4 col-lg-3">
+            <a href="{{ url_for('payments.auto_payment_create') }}" class="action-btn">
+              <span class="action-icon"><i class="bi bi-credit-card"></i></span>Pay Auto Invoice
+            </a>
+          </div>
+          <div class="col-sm-6 col-md-4 col-lg-3">
+            <a href="{{ url_for('payments.home_payments') }}" class="action-btn">
+              <span class="action-icon"><i class="bi bi-clock-history"></i></span>Payment History
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

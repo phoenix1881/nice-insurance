@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Home Policy — NICE Insurance{% endblock %}
+{% block content %}
+
+<nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice mb-2">
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('policies.home_list') }}">Home Policies</a></li>
+  <li class="breadcrumb-item active">{{ action }}</li>
+</ol></nav>
+
+<div class="card mx-auto" style="max-width:560px;">
+  <div class="card-header-nice">
+    <i class="bi bi-house me-2"></i>{{ action }} Home Policy
+  </div>
+  <div class="card-body p-4">
+    <form method="POST" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="mb-3">
+        <label class="form-label">Customer <span class="text-danger">*</span></label>
+        <select class="form-select" name="customer_id" required>
+          <option value="">— Select customer —</option>
+          {% for c in customers %}
+          <option value="{{ c.CUSTOMER_ID }}"
+            {{ 'selected' if policy and policy.CUSTOMER_ID == c.CUSTOMER_ID }}>
+            #{{ c.CUSTOMER_ID }} — {{ c.CUSTOMER_FNAME }} {{ c.CUSTOMER_LNAME }}
+          </option>
+          {% endfor %}
+        </select>
+        <div class="form-text text-muted">Only customers with type H or B are listed.</div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col">
+          <label class="form-label">Start Date <span class="text-danger">*</span></label>
+          <input type="date" class="form-control" name="start_date" required
+                 value="{{ policy.START_DATE if policy else '' }}">
+        </div>
+        <div class="col">
+          <label class="form-label">End Date <span class="text-danger">*</span></label>
+          <input type="date" class="form-control" name="end_date" required
+                 value="{{ policy.END_DATE if policy else '' }}">
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col">
+          <label class="form-label">Premium Amount ($) <span class="text-danger">*</span></label>
+          <div class="input-group">
+            <span class="input-group-text">$</span>
+            <input type="number" class="form-control" name="premium" step="0.01" min="0.01" required
+                   value="{{ policy.PREMIUM_AMOUNT if policy else '' }}">
+          </div>
+        </div>
+        <div class="col">
+          <label class="form-label">Status <span class="text-danger">*</span></label>
+          <select class="form-select" name="status" required>
+            <option value="C" {{ 'selected' if not policy or policy.STATUS == 'C' }}>Current</option>
+            <option value="E" {{ 'selected' if policy and policy.STATUS == 'E' }}>Expired</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-nice-primary px-4">
+          <i class="bi bi-check-lg me-1"></i>{{ action }} Policy
+        </button>
+        <a href="{{ url_for('policies.home_list') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

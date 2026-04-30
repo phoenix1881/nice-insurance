@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Home Payments — NICE Insurance{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+      <li class="breadcrumb-item active">Home Payments</li>
+    </ol></nav>
+    <h3>Home Payments</h3>
+  </div>
+  <a href="{{ url_for('payments.home_payment_create') }}" class="btn btn-nice-primary">
+    <i class="bi bi-plus-circle me-1"></i>Record Payment
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-header-nice">
+    <i class="bi bi-credit-card me-2"></i>Home Payment History
+    <span class="badge bg-light text-dark ms-2">{{ payments|length }}</span>
+  </div>
+  <div class="card-body p-0">
+    {% if payments %}
+    <div class="table-responsive">
+      <table class="table table-nice mb-0">
+        <thead>
+          <tr><th>Payment ID</th><th>Customer</th><th>Invoice</th><th>Date</th><th>Amount</th><th>Method</th></tr>
+        </thead>
+        <tbody>
+          {% for p in payments %}
+          <tr>
+            <td><code>#{{ p.PAYMENT_ID }}</code></td>
+            <td>{{ p.CUSTOMER_FNAME }} {{ p.CUSTOMER_LNAME }}</td>
+            <td><code>#{{ p.INVOICE_ID }}</code></td>
+            <td>{{ p.PAYMENT_DATE }}</td>
+            <td><strong class="text-success">${{ "%.2f"|format(p.PAYMENT_AMOUNT) }}</strong></td>
+            <td>
+              {% if p.PAYMENT_METHOD == 'PayPal' %}<span class="badge bg-primary">PayPal</span>
+              {% elif p.PAYMENT_METHOD == 'Credit' %}<span class="badge bg-info text-dark">Credit</span>
+              {% elif p.PAYMENT_METHOD == 'Debit' %}<span class="badge bg-secondary">Debit</span>
+              {% else %}<span class="badge bg-dark">Check</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <span class="ei">💳</span>
+      <p>No home payments yet.</p>
+      <a href="{{ url_for('payments.home_payment_create') }}" class="btn btn-nice-primary">Record First Payment</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

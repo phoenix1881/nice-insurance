@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}NICE Insurance — Home{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<section class="hero-section">
+  <div class="row align-items-start g-5">
+    <div class="col-lg-7">
+      <div class="hero-eyebrow">CS-GY 6083B · Team NTV · Spring 2026</div>
+      <h1>Insurance<br>Management<br><em>Done Right.</em></h1>
+      <div class="hero-divider"></div>
+      <p class="lead">
+        Auto and home insurance — policies, vehicles, drivers, invoices,
+        payments, and analytics — unified in one secure platform.
+      </p>
+      {% if not current_user.is_authenticated %}
+      <div class="d-flex gap-3 mt-4 flex-wrap">
+        <a href="{{ url_for('auth.login') }}" class="btn btn-nice-primary px-5 py-2">
+          Sign In →
+        </a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-nice-outline px-4 py-2">
+          Create Account
+        </a>
+      </div>
+      {% else %}
+      <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn btn-nice-primary px-5 py-2 mt-4">
+        Go to Dashboard →
+      </a>
+      {% endif %}
+    </div>
+    <div class="col-lg-5 d-none d-lg-block">
+      <p class="lead" style="font-size:0.88rem;line-height:1.8;color:var(--text-3);margin-top:4.5rem;">
+        Manage everything from one dashboard — built for both customers and insurance employees
+        with full security and role-based access.
+      </p>
+    </div>
+  </div>
+
+  <!-- Big visual blocks -->
+  <div class="hero-blocks">
+    <div class="hero-block hero-block-dark">
+      <div class="hero-block-mark">NI</div>
+    </div>
+    <div class="hero-block hero-block-accent">
+      <div class="hero-block-mark">✦</div>
+    </div>
+  </div>
+</section>
+
+<!-- Feature cards -->
+<div class="row g-4 mb-5">
+  <div class="col-md-4">
+    <div class="feature-card">
+      <div class="feature-icon fi-gold"><i class="bi bi-house"></i></div>
+      <h5>Home Insurance</h5>
+      <p>Manage home policies, properties, invoices, and payments from a unified dashboard.</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="feature-card">
+      <div class="feature-icon fi-green"><i class="bi bi-car-front"></i></div>
+      <h5>Auto Insurance</h5>
+      <p>Track vehicles, drivers, auto policies, and full payment history with ease.</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="feature-card">
+      <div class="feature-icon fi-blue"><i class="bi bi-bar-chart-line"></i></div>
+      <h5>Business Analytics</h5>
+      <p>Six deep-dive SQL reports — revenue breakdown, top customers, and policy trends.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Security strip -->
+<div class="security-strip mb-5">
+  <span class="sec-pill"><i class="bi bi-shield-lock-fill"></i>bcrypt · rounds=12</span>
+  <span class="sec-pill"><i class="bi bi-patch-check-fill"></i>CSRF Protection</span>
+  <span class="sec-pill"><i class="bi bi-code-slash"></i>SQL Injection Prevention</span>
+  <span class="sec-pill"><i class="bi bi-person-lock"></i>Role-Based Access</span>
+  <span class="sec-pill"><i class="bi bi-eye-slash-fill"></i>XSS Safe · Jinja2</span>
+  <span class="sec-pill"><i class="bi bi-lock-fill"></i>Security Headers</span>
+</div>
+{% endblock %}

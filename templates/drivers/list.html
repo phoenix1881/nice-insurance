@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Drivers — NICE Insurance{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+      <li class="breadcrumb-item active">Drivers</li>
+    </ol></nav>
+    <h3>Drivers</h3>
+  </div>
+  <a href="{{ url_for('vehicles.driver_create') }}" class="btn btn-nice-primary">
+    <i class="bi bi-plus-circle me-1"></i>Add Driver
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-header-nice">
+    <i class="bi bi-person-badge me-2"></i>All Drivers
+    <span class="badge bg-light text-dark ms-2">{{ drivers|length }}</span>
+  </div>
+  <div class="card-body p-0">
+    {% if drivers %}
+    <div class="table-responsive">
+      <table class="table table-nice mb-0">
+        <thead>
+          <tr><th>ID</th><th>Name</th><th>License #</th><th>Age</th><th>Vehicle</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for d in drivers %}
+          <tr>
+            <td><code>{{ d.DRIVER_ID }}</code></td>
+            <td><strong>{{ d.DRIVER_FNAME }} {{ d.DRIVER_LNAME }}</strong></td>
+            <td><code>{{ d.LICENSE_NUM }}</code></td>
+            <td>{{ d.DRIVER_AGE }} yrs</td>
+            <td>{{ d.VEHICLE_YEAR if d.VEHICLE_YEAR else '' }} {{ d.VEHICLE_MAKE }} {{ d.VEHICLE_MODEL }}<br>
+              <small class="text-muted font-monospace">{{ d.VEHICLE_VIN }}</small></td>
+            <td>
+              <div class="d-flex gap-1">
+                <a href="{{ url_for('vehicles.driver_edit', did=d.DRIVER_ID) }}"
+                   class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                <form method="POST" action="{{ url_for('vehicles.driver_delete', did=d.DRIVER_ID) }}"
+                      class="delete-form d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <span class="ei">🧑‍✈️</span>
+      <p>No drivers yet.</p>
+      <a href="{{ url_for('vehicles.driver_create') }}" class="btn btn-nice-primary">Add Driver</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

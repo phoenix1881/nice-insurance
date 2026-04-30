@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}Vehicles — NICE Insurance{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+      <li class="breadcrumb-item active">Vehicles</li>
+    </ol></nav>
+    <h3>Vehicles</h3>
+  </div>
+  <a href="{{ url_for('vehicles.vehicle_create') }}" class="btn btn-nice-primary">
+    <i class="bi bi-plus-circle me-1"></i>Add Vehicle
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-header-nice">
+    <i class="bi bi-car-front me-2"></i>All Vehicles
+    <span class="badge bg-light text-dark ms-2">{{ vehicles|length }}</span>
+  </div>
+  <div class="card-body p-0">
+    {% if vehicles %}
+    <div class="table-responsive">
+      <table class="table table-nice mb-0">
+        <thead>
+          <tr><th>ID</th><th>VIN</th><th>Vehicle</th><th>Year</th><th>Status</th><th>Owner</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for v in vehicles %}
+          <tr>
+            <td><code>{{ v.VEHICLE_ID }}</code></td>
+            <td><code class="small">{{ v.VEHICLE_VIN }}</code></td>
+            <td><strong>{{ v.VEHICLE_MAKE }} {{ v.VEHICLE_MODEL }}</strong></td>
+            <td>{{ v.VEHICLE_YEAR }}</td>
+            <td>
+              {% if v.VEHICLE_STATUS == 'O' %}<span class="badge bg-success">Owned</span>
+              {% elif v.VEHICLE_STATUS == 'F' %}<span class="badge bg-warning text-dark">Financed</span>
+              {% else %}<span class="badge bg-info text-dark">Leased</span>{% endif %}
+            </td>
+            <td>{{ v.CUSTOMER_FNAME }} {{ v.CUSTOMER_LNAME }}</td>
+            <td>
+              <div class="d-flex gap-1">
+                <a href="{{ url_for('vehicles.vehicle_edit', vid=v.VEHICLE_ID) }}"
+                   class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                <form method="POST" action="{{ url_for('vehicles.vehicle_delete', vid=v.VEHICLE_ID) }}"
+                      class="delete-form d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <span class="ei">🚗</span>
+      <p>No vehicles yet.</p>
+      <a href="{{ url_for('vehicles.vehicle_create') }}" class="btn btn-nice-primary">Add Vehicle</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

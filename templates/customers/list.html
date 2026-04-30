@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Customers — NICE Insurance{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+      <li class="breadcrumb-item active">Customers</li>
+    </ol></nav>
+    <h3>All Customers</h3>
+  </div>
+  <a href="{{ url_for('customers.create') }}" class="btn btn-nice-primary">
+    <i class="bi bi-person-plus me-1"></i>Add Customer
+  </a>
+</div>
+
+<!-- Search -->
+<form method="GET" class="search-row mb-3">
+  <i class="bi bi-search"></i>
+  <input type="text" name="q" placeholder="Search by name or ID…" value="{{ search }}">
+  <button class="btn btn-sm btn-nice-primary">Search</button>
+  {% if search %}<a href="{{ url_for('customers.list_customers') }}" class="btn btn-sm btn-outline-secondary">Clear</a>{% endif %}
+</form>
+
+<div class="card">
+  <div class="card-header-nice">
+    <i class="bi bi-people me-2"></i>Customers
+    <span class="badge bg-light text-dark ms-2">{{ customers|length }}</span>
+  </div>
+  <div class="card-body p-0">
+    {% if customers %}
+    <div class="table-responsive">
+      <table class="table table-nice mb-0">
+        <thead>
+          <tr>
+            <th>ID</th><th>Name</th><th>City</th><th>State</th>
+            <th>Marital</th><th>Type</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in customers %}
+          <tr class="searchable-row">
+            <td><code>{{ c.CUSTOMER_ID }}</code></td>
+            <td><strong>{{ c.CUSTOMER_FNAME }} {{ c.CUSTOMER_LNAME }}</strong></td>
+            <td>{{ c.CITY }}</td>
+            <td>{{ c.STATE }}</td>
+            <td>
+              {% if c.CUST_MARITAL == 'M' %}Married
+              {% elif c.CUST_MARITAL == 'S' %}Single
+              {% else %}Widowed{% endif %}
+            </td>
+            <td>
+              {% if c.CUST_TYPE == 'A' %}<span class="badge badge-type-a">Auto</span>
+              {% elif c.CUST_TYPE == 'H' %}<span class="badge badge-type-h">Home</span>
+              {% else %}<span class="badge badge-type-b">Both</span>{% endif %}
+            </td>
+            <td>
+              <div class="d-flex gap-1">
+                <a href="{{ url_for('customers.detail', cid=c.CUSTOMER_ID) }}"
+                   class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-eye"></i>
+                </a>
+                <a href="{{ url_for('customers.edit', cid=c.CUSTOMER_ID) }}"
+                   class="btn btn-sm btn-outline-secondary">
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <form method="POST"
+                      action="{{ url_for('customers.delete', cid=c.CUSTOMER_ID) }}"
+                      class="delete-form d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-outline-danger" type="submit">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <span class="ei">👥</span>
+      <p>No customers found{% if search %} matching "{{ search }}"{% endif %}.</p>
+      <a href="{{ url_for('customers.create') }}" class="btn btn-nice-primary">Add First Customer</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

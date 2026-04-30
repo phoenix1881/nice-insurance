@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+{% block title %}Business Analytics — NICE Insurance{% endblock %}
+{% block content %}
+
+<div class="page-header mb-4">
+  <div>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+      <li class="breadcrumb-item active">Analytics</li>
+    </ol></nav>
+    <h3>Business Analytics</h3>
+    <p class="page-subtitle">6 SQL business queries on live data</p>
+  </div>
+</div>
+
+<!-- Q1 -->
+<div class="card mb-4 analytics-card">
+  <div class="card-header-nice">
+    <span class="q-tag">Q1</span>3-Table Join
+  </div>
+  <div class="card-body">
+    <div class="query-label">
+      <strong>Business Question:</strong> List all drivers with their vehicle details and the owning customer's full name.
+    </div>
+    <div class="table-responsive">
+      <table class="table table-nice table-sm mb-0">
+        <thead><tr><th>Driver</th><th>Age</th><th>VIN</th><th>Vehicle</th><th>Customer</th></tr></thead>
+        <tbody>
+          {% for r in q1 %}
+          <tr>
+            <td>{{ r.DRIVER_FNAME }} {{ r.DRIVER_LNAME }}</td>
+            <td>{{ r.AGE }}</td>
+            <td><code class="small">{{ r.VEHICLE_VIN }}</code></td>
+            <td>{{ r.VEHICLE_YEAR }} {{ r.VEHICLE_MAKE }} {{ r.VEHICLE_MODEL }}</td>
+            <td>{{ r.CUSTOMER_FNAME }} {{ r.CUSTOMER_LNAME }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-center text-muted">No data.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Q2 -->
+<div class="card mb-4 analytics-card">
+  <div class="card-header-nice">
+    <span class="q-tag">Q2</span>Multi-Row Subquery
+  </div>
+  <div class="card-body">
+    <div class="query-label">
+      <strong>Business Question:</strong> Find customers who hold more than one policy of any type.
+    </div>
+    <div class="table-responsive">
+      <table class="table table-nice table-sm mb-0">
+        <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>City</th><th>State</th></tr></thead>
+        <tbody>
+          {% for r in q2 %}
+          <tr>
+            <td><code>{{ r.CUSTOMER_ID }}</code></td>
+            <td>{{ r.CUSTOMER_FNAME }} {{ r.CUSTOMER_LNAME }}</td>
+            <td>
+              {% if r.CUST_TYPE == 'A' %}<span class="badge badge-type-a">Auto</span>
+              {% elif r.CUST_TYPE == 'H' %}<span class="badge badge-type-h">Home</span>
+              {% else %}<span class="badge badge-type-b">Both</span>{% endif %}
+            </td>
+            <td>{{ r.CITY }}</td><td>{{ r.STATE }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-center text-muted">No data.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Q3 -->
+<div class="card mb-4 analytics-card">
+  <div class="card-header-nice">
+    <span class="q-tag">Q3</span>Correlated Subquery
+  </div>
+  <div class="card-body">
+    <div class="query-label">
+      <strong>Business Question:</strong> Find home policies whose premium exceeds the average premium for their customer's state.
+    </div>
+    <div class="table-responsive">
+      <table class="table table-nice table-sm mb-0">
+        <thead><tr><th>Policy ID</th><th>Customer</th><th>State</th><th>Premium</th><th>State Avg</th></tr></thead>
+        <tbody>
+          {% for r in q3 %}
+          <tr>
+            <td><code>#{{ r.HOME_POLICY_ID }}</code></td>
+            <td>{{ r.CUSTOMER_FNAME }} {{ r.CUSTOMER_LNAME }}</td>
+            <td>{{ r.STATE }}</td>
+            <td class="text-danger fw-semibold">${{ "%.2f"|format(r.PREMIUM_AMOUNT) }}</td>
+            <td class="text-muted">${{ "%.2f"|format(r.STATE_AVG) }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-center text-muted">No data.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Q4 -->
+<div class="card mb-4 analytics-card">
+  <div class="card-header-nice">
+    <span class="q-tag">Q4</span>SET Operator (UNION)
+  </div>
+  <div class="card-body">
+    <div class="query-label">
+      <strong>Business Question:</strong> List all policies (Home and Auto) across all customers in a unified view.
+    </div>
+    <div class="table-responsive">
+      <table class="table table-nice table-sm mb-0">
+        <thead><tr><th>Customer ID</th><th>Policy ID</th><th>Type</th><th>Start</th><th>End</th><th>Premium</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for r in q4 %}
+          <tr>
+            <td><code>{{ r.CUSTOMER_ID }}</code></td>
+            <td><code>#{{ r.POLICY_ID }}</code></td>
+            <td>
+              {% if r.POLICY_TYPE == 'Home' %}<span class="badge badge-type-h">Home</span>
+              {% else %}<span class="badge badge-type-a">Auto</span>{% endif %}
+            </td>
+            <td>{{ r.START_DATE }}</td><td>{{ r.END_DATE }}</td>
+            <td>${{ "%.2f"|format(r.PREMIUM) }}</td>
+            <td><span class="badge {% if r.STATUS=='C' %}badge-current{% else %}badge-expired{% endif %}">
+              {{ 'Current' if r.STATUS=='C' else 'Expired' }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-muted">No data.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Q5 -->
+<div class="card mb-4 analytics-card">
+  <div class="card-header-nice">
+    <span class="q-tag">Q5</span>WITH Clause (CTE)
+  </div>
+  <div class="card-body">
+    <div class="query-label">
+      <strong>Business Question:</strong> What is the monthly payment revenue broken down by Home vs Auto policies?
+    </div>
+    <div class="table-responsive">
+      <table class="table table-nice table-sm mb-0">
+        <thead><tr><th>Month</th><th>Home Revenue</th><th>Auto Revenue</th><th>Total</th></tr></thead>
+        <tbody>
+          {% for r in q5 %}
+          <tr>
+            <td><strong>{{ r.MONTH }}</strong></td>
+            <td>${{ "%.2f"|format(r.HOME_REVENUE) }}</td>
+            <td>${{ "%.2f"|format(r.AUTO_REVENUE) }}</td>
+            <td class="fw-bold text-success">${{ "%.2f"|format(r.TOTAL) }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="text-center text-muted">No payment data yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Q6 -->
+<div class="card mb-4 analytics-card">
+  <div class="card-header-nice">
+    <span class="q-tag">Q6</span>TOP-N Query
+  </div>
+  <div class="card-body">
+    <div class="query-label">
+      <strong>Business Question:</strong> Who are the top 10 highest-value customers by combined Home + Auto premium?
+    </div>
+    <div class="table-responsive">
+      <table class="table table-nice table-sm mb-0">
+        <thead><tr><th>Rank</th><th>Customer</th><th>Home Total</th><th>Auto Total</th><th>Grand Total</th></tr></thead>
+        <tbody>
+          {% for r in q6 %}
+          <tr>
+            <td>
+              {% if loop.index == 1 %}<span class="badge bg-warning text-dark">🥇 1</span>
+              {% elif loop.index == 2 %}<span class="badge bg-secondary">🥈 2</span>
+              {% elif loop.index == 3 %}<span class="badge" style="background:#cd7f32;color:#fff">🥉 3</span>
+              {% else %}<span class="text-muted">{{ loop.index }}</span>{% endif %}
+            </td>
+            <td><strong>{{ r.CUSTOMER_FNAME }} {{ r.CUSTOMER_LNAME }}</strong></td>
+            <td>${{ "%.2f"|format(r.HOME_TOTAL) }}</td>
+            <td>${{ "%.2f"|format(r.AUTO_TOTAL) }}</td>
+            <td class="fw-bold text-success fs-6">${{ "%.2f"|format(r.GRAND_TOTAL) }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-center text-muted">No data.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

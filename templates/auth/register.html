@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block title %}Create Account — NICE Insurance{% endblock %}
+{% block content %}
+<div class="auth-outer" style="align-items:flex-start;padding-top:2.5rem;">
+  <div class="auth-card" style="max-width:520px;">
+    <div class="auth-top">
+      <div class="auth-mark">NI</div>
+      <h2 class="auth-title">Create account</h2>
+      <p class="auth-sub">Join NICE Insurance today</p>
+    </div>
+    <div class="auth-body">
+      <form method="POST" action="{{ url_for('auth.register') }}" novalidate id="regForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <!-- Role selector -->
+        <p class="form-section-title">Account Type</p>
+        <div class="d-flex gap-3 mb-4">
+          <div class="form-check flex-fill">
+            <input class="form-check-input" type="radio" name="role" id="roleCustomer"
+                   value="customer" checked onchange="toggleCustomerFields(true)">
+            <label class="form-check-label" for="roleCustomer">
+              <i class="bi bi-person me-1"></i>Customer
+            </label>
+          </div>
+          <div class="form-check flex-fill">
+            <input class="form-check-input" type="radio" name="role" id="roleEmployee"
+                   value="employee" onchange="toggleCustomerFields(false)">
+            <label class="form-check-label" for="roleEmployee">
+              <i class="bi bi-building me-1"></i>Employee
+            </label>
+          </div>
+        </div>
+
+        <!-- Login credentials -->
+        <p class="form-section-title">Login Credentials</p>
+        <div class="mb-3">
+          <label class="form-label" for="email">Email address</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+            <input type="email" class="form-control" id="email" name="email"
+                   placeholder="you@example.com" required autocomplete="email">
+          </div>
+        </div>
+        <div class="row g-3 mb-4">
+          <div class="col">
+            <label class="form-label" for="password">Password</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-lock"></i></span>
+              <input type="password" class="form-control" id="password" name="password"
+                     placeholder="Min 8 chars" required minlength="8">
+            </div>
+          </div>
+          <div class="col">
+            <label class="form-label" for="confirm">Confirm Password</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+              <input type="password" class="form-control" id="confirm" name="confirm"
+                     placeholder="Repeat password" required>
+            </div>
+          </div>
+        </div>
+
+        <!-- Customer fields -->
+        <div id="customerFields">
+          <p class="form-section-title">Personal Information</p>
+          <div class="row g-3 mb-3">
+            <div class="col">
+              <label class="form-label" for="fname">First Name</label>
+              <input type="text" class="form-control" id="fname" name="fname" placeholder="Jane">
+            </div>
+            <div class="col">
+              <label class="form-label" for="lname">Last Name</label>
+              <input type="text" class="form-control" id="lname" name="lname" placeholder="Smith">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="street">Street Address</label>
+            <input type="text" class="form-control" id="street" name="street" placeholder="123 Main St">
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-5">
+              <label class="form-label" for="city">City</label>
+              <input type="text" class="form-control" id="city" name="city" placeholder="New York">
+            </div>
+            <div class="col-4">
+              <label class="form-label" for="state">State</label>
+              <input type="text" class="form-control" id="state" name="state" placeholder="NY">
+            </div>
+            <div class="col-3">
+              <label class="form-label" for="zip">ZIP</label>
+              <input type="text" class="form-control" id="zip" name="zip" placeholder="10001">
+            </div>
+          </div>
+          <div class="row g-3 mb-4">
+            <div class="col">
+              <label class="form-label" for="gender">Gender <span class="text-muted">(optional)</span></label>
+              <select class="form-select" id="gender" name="gender">
+                <option value="">— Not provided —</option>
+                <option value="M">Male</option>
+                <option value="F">Female</option>
+              </select>
+            </div>
+            <div class="col">
+              <label class="form-label" for="marital">Marital Status</label>
+              <select class="form-select" id="marital" name="marital">
+                <option value="S">Single</option>
+                <option value="M">Married</option>
+                <option value="W">Widow/Widower</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-nice-primary w-100 py-2">
+          <i class="bi bi-person-check me-2"></i>Create Account
+        </button>
+      </form>
+    </div>
+    <div class="auth-footer">
+      Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleCustomerFields(show) {
+  const fields = document.getElementById('customerFields');
+  fields.style.display = show ? '' : 'none';
+  fields.querySelectorAll('input, select').forEach(el => {
+    el.required = show && el.id !== 'gender';
+  });
+}
+document.getElementById('regForm').addEventListener('submit', function(e) {
+  if (document.getElementById('password').value !== document.getElementById('confirm').value) {
+    e.preventDefault();
+    alert('Passwords do not match.');
+  }
+});
+</script>
+{% endblock %}

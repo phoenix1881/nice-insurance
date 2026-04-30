@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Vehicle — NICE Insurance{% endblock %}
+{% block content %}
+
+<nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice mb-2">
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('vehicles.vehicle_list') }}">Vehicles</a></li>
+  <li class="breadcrumb-item active">{{ action }}</li>
+</ol></nav>
+
+<div class="card mx-auto" style="max-width:560px;">
+  <div class="card-header-nice"><i class="bi bi-car-front me-2"></i>{{ action }} Vehicle</div>
+  <div class="card-body p-4">
+    <form method="POST" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="mb-3">
+        <label class="form-label">Auto Policy <span class="text-danger">*</span></label>
+        <select class="form-select" name="auto_policy_id" required>
+          <option value="">— Select policy —</option>
+          {% for p in auto_policies %}
+          <option value="{{ p.AUTO_POLICY_ID }}"
+            {{ 'selected' if vehicle and vehicle.AUTO_POLICY_ID == p.AUTO_POLICY_ID }}>
+            Policy #{{ p.AUTO_POLICY_ID }} — {{ p.CUSTOMER_FNAME }} {{ p.CUSTOMER_LNAME }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">VIN <span class="text-danger">*</span></label>
+        <input type="text" class="form-control font-monospace text-uppercase" name="vin"
+               maxlength="17" minlength="17" required placeholder="17-character VIN"
+               value="{{ vehicle.VEHICLE_VIN if vehicle else '' }}">
+        <div class="form-text">Exactly 17 characters.</div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col">
+          <label class="form-label">Make <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" name="make" required placeholder="Toyota"
+                 value="{{ vehicle.VEHICLE_MAKE if vehicle else '' }}">
+        </div>
+        <div class="col">
+          <label class="form-label">Model <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" name="model" required placeholder="Camry"
+                 value="{{ vehicle.VEHICLE_MODEL if vehicle else '' }}">
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col">
+          <label class="form-label">Year <span class="text-danger">*</span></label>
+          <input type="number" class="form-control" name="year" min="1900" max="2100" required
+                 value="{{ vehicle.VEHICLE_YEAR if vehicle else '' }}">
+        </div>
+        <div class="col">
+          <label class="form-label">Ownership Status <span class="text-danger">*</span></label>
+          <select class="form-select" name="vstatus" required>
+            <option value="O" {{ 'selected' if vehicle and vehicle.VEHICLE_STATUS == 'O' }}>Owned</option>
+            <option value="F" {{ 'selected' if vehicle and vehicle.VEHICLE_STATUS == 'F' }}>Financed</option>
+            <option value="L" {{ 'selected' if vehicle and vehicle.VEHICLE_STATUS == 'L' }}>Leased</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-nice-primary px-4">
+          <i class="bi bi-check-lg me-1"></i>{{ action }} Vehicle
+        </button>
+        <a href="{{ url_for('vehicles.vehicle_list') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

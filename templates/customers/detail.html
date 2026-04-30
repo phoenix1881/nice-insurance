@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}{{ customer.CUSTOMER_FNAME }} {{ customer.CUSTOMER_LNAME }} — NICE Insurance{% endblock %}
+{% block content %}
+
+<nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice mb-2">
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+  {% if current_user.is_employee %}
+  <li class="breadcrumb-item"><a href="{{ url_for('customers.list_customers') }}">Customers</a></li>
+  {% endif %}
+  <li class="breadcrumb-item active">{{ customer.CUSTOMER_FNAME }} {{ customer.CUSTOMER_LNAME }}</li>
+</ol></nav>
+
+<div class="page-header">
+  <div>
+    <h3>
+      {{ customer.CUSTOMER_FNAME }} {{ customer.CUSTOMER_LNAME }}
+      <span class="ms-2">
+        {% if customer.CUST_TYPE == 'A' %}<span class="badge badge-type-a">Auto</span>
+        {% elif customer.CUST_TYPE == 'H' %}<span class="badge badge-type-h">Home</span>
+        {% else %}<span class="badge badge-type-b">Both</span>{% endif %}
+      </span>
+    </h3>
+    <p class="page-subtitle">Customer <code>#{{ customer.CUSTOMER_ID }}</code></p>
+  </div>
+  {% if current_user.is_employee %}
+  <a href="{{ url_for('customers.edit', cid=customer.CUSTOMER_ID) }}"
+     class="btn btn-nice-outline"><i class="bi bi-pencil me-1"></i>Edit</a>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <!-- Profile card -->
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-header-nice"><i class="bi bi-person me-2"></i>Profile</div>
+      <div class="card-body">
+        <dl class="row mb-0 small">
+          <dt class="col-5 text-muted">Customer ID</dt>
+          <dd class="col-7"><code>{{ customer.CUSTOMER_ID }}</code></dd>
+          <dt class="col-5 text-muted">Gender</dt>
+          <dd class="col-7">{{ {'M':'Male','F':'Female'}.get(customer.CUST_GENDER, 'Not provided') }}</dd>
+          <dt class="col-5 text-muted">Marital</dt>
+          <dd class="col-7">{{ {'M':'Married','S':'Single','W':'Widowed'}[customer.CUST_MARITAL] }}</dd>
+          <dt class="col-5 text-muted">Address</dt>
+          <dd class="col-7">{{ customer.STREET }}, {{ customer.CITY }}, {{ customer.STATE }} {{ customer.ZIP }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <!-- Home policies -->
+  <div class="col-md-8">
+    <div class="card mb-4">
+      <div class="card-header-nice d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-house me-2"></i>Home Policies</span>
+        {% if current_user.is_employee %}
+        <a href="{{ url_for('policies.home_create') }}" class="btn btn-sm btn-light">+ New</a>
+        {% endif %}
+      </div>
+      <div class="card-body p-0">
+        {% if home_policies %}
+        <table class="table table-nice mb-0">
+          <thead><tr><th>ID</th><th>Start</th><th>End</th><th>Premium</th><th>Status</th>{% if current_user.is_employee %}<th></th>{% endif %}</tr></thead>
+          <tbody>
+            {% for p in home_policies %}
+            <tr>
+              <td><code>#{{ p.HOME_POLICY_ID }}</code></td>
+              <td>{{ p.START_DATE }}</td><td>{{ p.END_DATE }}</td>
+              <td>${{ "%.2f"|format(p.PREMIUM_AMOUNT) }}</td>
+              <td><span class="badge {% if p.STATUS=='C' %}badge-current{% else %}badge-expired{% endif %}">
+                {{ 'Current' if p.STATUS=='C' else 'Expired' }}</span></td>
+              {% if current_user.is_employee %}
+              <td><a href="{{ url_for('policies.home_edit', pid=p.HOME_POLICY_ID) }}"
+                     class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a></td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state py-3"><p class="mb-0 text-muted">No home policies.</p></div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header-nice d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-car-front me-2"></i>Auto Policies</span>
+        {% if current_user.is_employee %}
+        <a href="{{ url_for('policies.auto_create') }}" class="btn btn-sm btn-light">+ New</a>
+        {% endif %}
+      </div>
+      <div class="card-body p-0">
+        {% if auto_policies %}
+        <table class="table table-nice mb-0">
+          <thead><tr><th>ID</th><th>Start</th><th>End</th><th>Premium</th><th>Status</th>{% if current_user.is_employee %}<th></th>{% endif %}</tr></thead>
+          <tbody>
+            {% for p in auto_policies %}
+            <tr>
+              <td><code>#{{ p.AUTO_POLICY_ID }}</code></td>
+              <td>{{ p.START_DATE }}</td><td>{{ p.END_DATE }}</td>
+              <td>${{ "%.2f"|format(p.AUTO_PREMIUM) }}</td>
+              <td><span class="badge {% if p.STATUS=='C' %}badge-current{% else %}badge-expired{% endif %}">
+                {{ 'Current' if p.STATUS=='C' else 'Expired' }}</span></td>
+              {% if current_user.is_employee %}
+              <td><a href="{{ url_for('policies.auto_edit', pid=p.AUTO_POLICY_ID) }}"
+                     class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a></td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state py-3"><p class="mb-0 text-muted">No auto policies.</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
