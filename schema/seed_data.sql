@@ -209,11 +209,29 @@ INSERT INTO NTV_DRIVER (LICENSE_NUM,DRIVER_FNAME,DRIVER_LNAME,DRIVER_DOB,VEHICLE
 ('IN0120000',  'Brian',    'Harris',    '1976-09-03',15);
 
 -- ============================================================
--- NTV_USERS — demo accounts
--- Passwords are bcrypt hashes of the plaintext shown in comments
--- Run the app's /auth/register to create real hashed accounts
--- These are placeholder hashes for demo; replace with real ones
+-- NTV_USERS — 10 employees + 10 customers
+-- All employee passwords : Employee123!
+-- All customer passwords  : Customer123!
+-- Hashes: bcrypt rounds=12
 -- ============================================================
--- employee@nice.com  / Employee123!
--- customer@nice.com  / Customer123!
--- (Insert via the web UI to get proper bcrypt hashes)
+INSERT INTO NTV_USERS (EMAIL, PASSWORD_HASH, ROLE, CUSTOMER_ID) VALUES
+('emp1@nice.com',  '$2b$12$NxM/lj2XZ/vBsdKaOFTUKOSgIpEM/xw8HM1jleMw0D47RdqmZGEXG', 'employee', NULL),
+('emp2@nice.com',  '$2b$12$oiHU5McBNwJPjCnyqx.UNuZoIQd1oiFjG3UTAlPz6vKPMQA.4rvga', 'employee', NULL),
+('emp3@nice.com',  '$2b$12$BcgQ3iG8rUpTIaB5SkzbFOFQC84hv.7JyxRGIn1XgTjuXB0.p70e6', 'employee', NULL),
+('emp4@nice.com',  '$2b$12$4327xFrr/pT4yuOZfxJh8ur6ftupFzmvgtb5lnlr3gJXwq9ybAk02', 'employee', NULL),
+('emp5@nice.com',  '$2b$12$P/B3g8ij9rIhayL124DbRufTBcRCcJxF5ZkRq4XhQhZhTDG1GWKrO', 'employee', NULL),
+('emp6@nice.com',  '$2b$12$z1BJ0V7MPdUjVyIu/6xL/e1RJOY77mhSwlQs1taLqLNhSvysYg2kK', 'employee', NULL),
+('emp7@nice.com',  '$2b$12$IQAnmTpmr/YGSNOAomQefOXEoXiJ7fR7./QERptZ26x3fU/A9ZfxO', 'employee', NULL),
+('emp8@nice.com',  '$2b$12$8m27tiD/nNK4gesmKWGtk.1qibcVOi7HPrgjMb5TG.CHO3fkdER2.', 'employee', NULL),
+('emp9@nice.com',  '$2b$12$WEjouktfHpT1eLU5K3.Ar.7hbQcb9nbdn5wItgJLBs5FHA9Rtnvpu', 'employee', NULL),
+('emp10@nice.com', '$2b$12$qaLTLdbR5lZVul6TnlINy.hh35QElf8izAkPERz7KBrlCQ6gPgcQq', 'employee', NULL),
+('cust1@nice.com',  '$2b$12$n9bv6BKizOmWQjjS.mt6kebUVxQVfVAaicIZGc4Jye2MpXHAvJO8q', 'customer', 1),
+('cust2@nice.com',  '$2b$12$QF1qF/1HWxNztOT2LE7toOkD6kGMk6sRSi.BbevuSS5KSYgnQFi02', 'customer', 2),
+('cust3@nice.com',  '$2b$12$uyjv4nWENtA8/fZIowxhWex7cCqLnyqSKPQth5fIdncSJJMiQxYu.', 'customer', 3),
+('cust4@nice.com',  '$2b$12$ghYH.3YIiOQZICuFcXUNzuLgxdNcD.xgLJeyg6khWrmWNAhEeaGda', 'customer', 4),
+('cust5@nice.com',  '$2b$12$h4F5tlhrZ9z.a2OLy9WSAuX0fJhbyLv2Eo801TgsKyqQca0YCMIr2', 'customer', 5),
+('cust6@nice.com',  '$2b$12$BWfSfAJI48mCxXp9LS0z2uIJOVubqDt1scJDS3UNPU1mmRVsZAuDe', 'customer', 6),
+('cust7@nice.com',  '$2b$12$se0oZL/aFdSyXeAv9UDsXuMCA1XHYpfwh3kpGI4JObun/OFwk84P6', 'customer', 7),
+('cust8@nice.com',  '$2b$12$2M4Qro5W4TupxbE2AYsUSeNtS4q3NH2yTsU7PHm.0Aajt6/pC4eVy', 'customer', 8),
+('cust9@nice.com',  '$2b$12$IuJaajZNsom0UjxYWg.fjuzldzzLDVW8JL2DSqbtRg1jCVaZJuMfi', 'customer', 9),
+('cust10@nice.com', '$2b$12$c3QWYnwcIKaZ.2wWLSky4./7P1C6sTYeTsMvp3zuL4vZiPxldVCpi', 'customer', 10);
