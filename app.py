@@ -31,8 +31,9 @@ def create_app():
         response.headers['Content-Security-Policy'] = (
             "default-src 'self'; "
             "script-src 'self' https://cdn.jsdelivr.net https://cdn.datatables.net; "
-            "style-src 'self' https://cdn.jsdelivr.net https://cdn.datatables.net 'unsafe-inline'; "
-            "font-src 'self' https://cdn.jsdelivr.net; "
+            "style-src 'self' https://cdn.jsdelivr.net https://cdn.datatables.net "
+            "https://fonts.googleapis.com 'unsafe-inline'; "
+            "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; "
             "img-src 'self' data:;"
         )
         return response
@@ -86,4 +87,4 @@ def load_user(user_id):
 
 if __name__ == '__main__':
     app = create_app()
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=True, host='0.0.0.0', port=8080)
