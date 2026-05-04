@@ -124,5 +124,19 @@ def analytics():
            LIMIT 10"""
     )
 
+    # Q7 — Customer count and total premium by state (for the stacked bar chart)
+    q7 = query(
+        """SELECT c.STATE,
+                  COUNT(DISTINCT c.CUSTOMER_ID)        AS CUSTOMERS,
+                  COALESCE(SUM(hp.PREMIUM_AMOUNT), 0)  AS HOME_PREMIUM,
+                  COALESCE(SUM(ap.AUTO_PREMIUM), 0)    AS AUTO_PREMIUM
+             FROM NTV_CUSTOMER c
+             LEFT JOIN NTV_HOME_POLICY hp ON hp.CUSTOMER_ID = c.CUSTOMER_ID AND hp.STATUS = 'C'
+             LEFT JOIN NTV_AUTO_POLICY ap ON ap.CUSTOMER_ID = c.CUSTOMER_ID AND ap.STATUS = 'C'
+            GROUP BY c.STATE
+            ORDER BY (COALESCE(SUM(hp.PREMIUM_AMOUNT),0) + COALESCE(SUM(ap.AUTO_PREMIUM),0)) DESC
+            LIMIT 10"""
+    )
+
     return render_template('analytics/index.html',
-                           q1=q1, q2=q2, q3=q3, q4=q4, q5=q5, q6=q6)
+                           q1=q1, q2=q2, q3=q3, q4=q4, q5=q5, q6=q6, q7=q7)

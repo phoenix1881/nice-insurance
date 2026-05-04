@@ -15,6 +15,17 @@ def employee_required(f):
     return decorated
 
 
+def _set_audit_user():
+    """Make the current user's email visible to AFTER UPDATE/DELETE triggers
+    via the @app_user MySQL session variable, so NTV_CUSTOMER_HISTORY records
+    who made each change."""
+    if current_user.is_authenticated:
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("SET @app_user = %s", (current_user.email,))
+        cur.close()
+
+
 # ── LIST ──────────────────────────────────────────────────────────────────────
 
 @customers_bp.route('/')
@@ -46,10 +57,18 @@ def detail(cid):
         abort(404)
     home_policies = query("SELECT * FROM NTV_HOME_POLICY WHERE CUSTOMER_ID=%s ORDER BY START_DATE DESC", (cid,))
     auto_policies = query("SELECT * FROM NTV_AUTO_POLICY WHERE CUSTOMER_ID=%s ORDER BY START_DATE DESC", (cid,))
+    history = []
+    if current_user.is_employee:
+        history = query(
+            "SELECT * FROM NTV_CUSTOMER_HISTORY WHERE CUSTOMER_ID=%s "
+            "ORDER BY CHANGED_AT DESC LIMIT 25",
+            (cid,)
+        )
     return render_template('customers/detail.html',
                            customer=customer,
                            home_policies=home_policies,
-                           auto_policies=auto_policies)
+                           auto_policies=auto_policies,
+                           history=history)
 
 
 # ── CREATE ────────────────────────────────────────────────────────────────────
@@ -97,6 +116,7 @@ def edit(cid):
         data = _parse_customer_form()
         if data is None:
             return render_template('customers/form.html', action='Edit', customer=customer)
+        _set_audit_user()
         conn = get_db()
         cur = conn.cursor()
         try:
@@ -126,6 +146,7 @@ def edit(cid):
 @login_required
 @employee_required
 def delete(cid):
+    _set_audit_user()
     conn = get_db()
     cur = conn.cursor()
     try:

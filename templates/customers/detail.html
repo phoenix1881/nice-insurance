@@ -117,4 +117,60 @@
     </div>
   </div>
 </div>
+
+{% if current_user.is_employee %}
+<!-- Audit history (Employee only) -->
+<div class="card mt-4">
+  <div class="card-header-nice">
+    <i class="bi bi-clock-history me-2"></i>Change History
+    <span class="text-muted small ms-2">(populated automatically by AFTER UPDATE/DELETE triggers)</span>
+  </div>
+  <div class="card-body p-0">
+    {% if history %}
+    <table class="table table-nice mb-0">
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Op</th>
+          <th>By</th>
+          <th>Field changes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in history %}
+        <tr>
+          <td class="small text-muted">{{ h.CHANGED_AT }}</td>
+          <td>
+            {% if h.OPERATION == 'U' %}<span class="badge bg-warning text-dark">UPDATE</span>
+            {% elif h.OPERATION == 'D' %}<span class="badge bg-danger">DELETE</span>
+            {% else %}<span class="badge bg-secondary">{{ h.OPERATION }}</span>{% endif %}
+          </td>
+          <td class="small">{{ h.CHANGED_BY or '—' }}</td>
+          <td class="small">
+            {% if h.OPERATION == 'D' %}
+              <em class="text-muted">Row deleted (snapshot saved).</em>
+            {% else %}
+              {% set diffs = [] %}
+              {% if h.OLD_FNAME != h.NEW_FNAME %}{% set _ = diffs.append('First: ' ~ h.OLD_FNAME ~ ' → ' ~ h.NEW_FNAME) %}{% endif %}
+              {% if h.OLD_LNAME != h.NEW_LNAME %}{% set _ = diffs.append('Last: ' ~ h.OLD_LNAME ~ ' → ' ~ h.NEW_LNAME) %}{% endif %}
+              {% if h.OLD_STREET != h.NEW_STREET %}{% set _ = diffs.append('Street: ' ~ h.OLD_STREET ~ ' → ' ~ h.NEW_STREET) %}{% endif %}
+              {% if h.OLD_CITY != h.NEW_CITY %}{% set _ = diffs.append('City: ' ~ h.OLD_CITY ~ ' → ' ~ h.NEW_CITY) %}{% endif %}
+              {% if h.OLD_STATE != h.NEW_STATE %}{% set _ = diffs.append('State: ' ~ h.OLD_STATE ~ ' → ' ~ h.NEW_STATE) %}{% endif %}
+              {% if h.OLD_ZIP != h.NEW_ZIP %}{% set _ = diffs.append('ZIP: ' ~ h.OLD_ZIP ~ ' → ' ~ h.NEW_ZIP) %}{% endif %}
+              {% if h.OLD_GENDER != h.NEW_GENDER %}{% set _ = diffs.append('Gender: ' ~ (h.OLD_GENDER or '—') ~ ' → ' ~ (h.NEW_GENDER or '—')) %}{% endif %}
+              {% if h.OLD_MARITAL != h.NEW_MARITAL %}{% set _ = diffs.append('Marital: ' ~ h.OLD_MARITAL ~ ' → ' ~ h.NEW_MARITAL) %}{% endif %}
+              {% if h.OLD_TYPE != h.NEW_TYPE %}{% set _ = diffs.append('Type: ' ~ h.OLD_TYPE ~ ' → ' ~ h.NEW_TYPE) %}{% endif %}
+              {% if diffs %}{{ diffs | join('; ') }}{% else %}<em class="text-muted">No fields changed</em>{% endif %}
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state py-3"><p class="mb-0 text-muted">No history yet — edits and deletes will be logged here.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
 {% endblock %}

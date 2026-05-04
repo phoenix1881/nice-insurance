@@ -78,12 +78,11 @@ def home_payment_create():
         conn = get_db()
         cur = conn.cursor()
         try:
-            cur.execute(
-                """INSERT INTO NTV_HOME_PAYMENT
-                   (PAYMENT_DATE, PAYMENT_AMOUNT, PAYMENT_METHOD, INVOICE_ID)
-                   VALUES (%s,%s,%s,%s)""",
-                (data['date'], data['amount'], data['method'], data['invoice_id'])
-            )
+            # Use stored procedure (atomic check + insert under row lock).
+            cur.callproc('sp_record_home_payment', [
+                data['invoice_id'], data['amount'],
+                data['method'], data['date'], 0
+            ])
             conn.commit()
             flash('Payment recorded.', 'success')
             return redirect(url_for('payments.home_payments'))
@@ -168,12 +167,10 @@ def auto_payment_create():
         conn = get_db()
         cur = conn.cursor()
         try:
-            cur.execute(
-                """INSERT INTO NTV_AUTO_PAYMENT
-                   (PAYMENT_DATE, PAYMENT_AMOUNT, PAYMENT_METHOD, INVOICE_ID)
-                   VALUES (%s,%s,%s,%s)""",
-                (data['date'], data['amount'], data['method'], data['invoice_id'])
-            )
+            cur.callproc('sp_record_auto_payment', [
+                data['invoice_id'], data['amount'],
+                data['method'], data['date'], 0
+            ])
             conn.commit()
             flash('Payment recorded.', 'success')
             return redirect(url_for('payments.auto_payments'))

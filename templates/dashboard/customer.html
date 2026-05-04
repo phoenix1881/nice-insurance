@@ -1,121 +1,297 @@
 {% extends 'base.html' %}
-{% block title %}My Dashboard — NICE Insurance{% endblock %}
+{% block title %}Your Statement — NICE Insurance{% endblock %}
+
+{% block head %}
+<link href="{{ url_for('static', filename='css/dashboard.css') }}" rel="stylesheet">
+{% endblock %}
+
 {% block content %}
+{% set h_pct = (totals.home_premium / totals.total_premium * 100) if totals.total_premium > 0 else 0 %}
+{% set a_pct = 100 - h_pct if totals.total_premium > 0 else 0 %}
+{% set fname = customer.CUSTOMER_FNAME if customer and customer.CUSTOMER_FNAME else current_user.email.split('@')[0]|capitalize %}
+{% set lname = customer.CUSTOMER_LNAME if customer and customer.CUSTOMER_LNAME else '' %}
 
-<div class="page-header">
-  <div>
-    <h3>My Dashboard</h3>
-    <p class="page-subtitle">{{ current_user.email }}</p>
-  </div>
-  <span class="badge-role">Customer</span>
-</div>
+<div class="dash">
 
-<div class="row g-4">
-  <!-- Home Policies -->
-  <div class="col-lg-6">
-    <div class="card">
-      <div class="card-header-nice">
-        <i class="bi bi-house me-2"></i>My Home Policies
-        <a href="{{ url_for('invoices.home_invoices') }}" class="btn btn-sm btn-light ms-auto">Invoices</a>
-      </div>
-      <div class="card-body p-0">
-        {% if home_policies %}
-        <table class="table table-nice mb-0">
-          <thead><tr><th>Policy ID</th><th>Premium</th><th>Status</th><th>Expires</th></tr></thead>
-          <tbody>
-            {% for p in home_policies %}
-            <tr>
-              <td><code>#{{ p.HOME_POLICY_ID }}</code></td>
-              <td>${{ "%.2f"|format(p.PREMIUM_AMOUNT) }}</td>
-              <td>
-                <span class="badge {% if p.STATUS == 'C' %}badge-current{% else %}badge-expired{% endif %}">
-                  {{ 'Current' if p.STATUS == 'C' else 'Expired' }}
-                </span>
-              </td>
-              <td class="text-muted">{{ p.END_DATE }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+  {# ── Masthead ─────────────────────────────────────────────── #}
+  <header class="dash-masthead">
+    <span class="mh-edition">PERSONAL STATEMENT · PRIVATE</span>
+    <span class="mh-name">Your Account, in Brief</span>
+    <span class="mh-meta"><span class="mh-dot"></span>{{ current_user.email|upper }}</span>
+  </header>
+
+  {# ── Hero ─────────────────────────────────────────────────── #}
+  <section class="dash-hero">
+    <div>
+      <p class="greeting-eyebrow">CUSTOMER №&nbsp;{{ '%04d'|format(current_user.customer_id) }} · POLICYHOLDER</p>
+      <h1>
+        Welcome back,<br>
+        <em>{{ fname }}</em>{% if lname %} {{ lname }}{% endif %}<span class="out">.</span>
+      </h1>
+      <p class="lede">
+        Your home and auto coverage, drawn together in one quiet ledger —
+        with the next due date and a record of what you've paid, kept in good order.
+      </p>
+      <div class="dash-ctas">
+        {% if not home_policies and not auto_policies %}
+        <a href="{{ url_for('policies.auto_apply') }}" class="btn-press">
+          <span>Begin a Policy</span><span class="ar">→</span>
+        </a>
         {% else %}
-        <div class="empty-state"><span class="ei">🏠</span><p>No home policies found.</p></div>
+        <a href="{{ url_for('policies.auto_apply') }}" class="btn-press">
+          <span>Apply for Auto</span><span class="ar">→</span>
+        </a>
         {% endif %}
+        <a href="{{ url_for('payments.home_payments') }}" class="btn-link-edit">View payment history →</a>
       </div>
     </div>
-  </div>
 
-  <!-- Auto Policies -->
-  <div class="col-lg-6">
-    <div class="card">
-      <div class="card-header-nice">
-        <i class="bi bi-car-front me-2"></i>My Auto Policies
-        <a href="{{ url_for('invoices.auto_invoices') }}" class="btn btn-sm btn-light ms-auto">Invoices</a>
+    <aside class="headline-num">
+      <div class="hn-label">Annual Premium · Active</div>
+      <div class="hn-val">
+        $<span class="js-countup" data-target="{{ totals.total_premium|round(0,'floor')|int }}" data-format="currency">0</span>
       </div>
-      <div class="card-body p-0">
-        {% if auto_policies %}
-        <table class="table table-nice mb-0">
-          <thead><tr><th>Policy ID</th><th>Premium</th><th>Status</th><th>Expires</th></tr></thead>
-          <tbody>
-            {% for p in auto_policies %}
-            <tr>
-              <td><code>#{{ p.AUTO_POLICY_ID }}</code></td>
-              <td>${{ "%.2f"|format(p.AUTO_PREMIUM) }}</td>
-              <td>
-                <span class="badge {% if p.STATUS == 'C' %}badge-current{% else %}badge-expired{% endif %}">
-                  {{ 'Current' if p.STATUS == 'C' else 'Expired' }}
-                </span>
-              </td>
-              <td class="text-muted">{{ p.END_DATE }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        {% else %}
-        <div class="empty-state"><span class="ei">🚗</span><p>No auto policies found.</p></div>
-        {% endif %}
+      <div class="split-bar">
+        <div class="sb-h" data-w="{{ h_pct|round(1) }}"></div>
+        <div class="sb-a" data-w="{{ a_pct|round(1) }}"></div>
       </div>
-    </div>
-  </div>
+      <div class="split-bar-key">
+        <span><span class="swatch swatch-h"></span>HOME ${{ "{:,.0f}".format(totals.home_premium) }}</span>
+        <span><span class="swatch swatch-a"></span>AUTO ${{ "{:,.0f}".format(totals.auto_premium) }}</span>
+      </div>
+      <p class="hn-foot">↳ <strong>{{ home_policies|length + auto_policies|length }}</strong> polic{{ 'y' if (home_policies|length + auto_policies|length) == 1 else 'ies' }} on file with NICE.</p>
+    </aside>
+  </section>
 
-  <!-- Quick actions -->
-  <div class="col-12">
-    <div class="card">
-      <div class="card-header-nice"><i class="bi bi-lightning me-2"></i>Quick Actions</div>
-      <div class="card-body p-3">
-        <div class="row g-2">
-          <div class="col-sm-6 col-md-4 col-lg-3">
-            <a href="{{ url_for('invoices.home_invoices') }}" class="action-btn">
-              <span class="action-icon"><i class="bi bi-receipt"></i></span>Home Invoices
-            </a>
-          </div>
-          <div class="col-sm-6 col-md-4 col-lg-3">
-            <a href="{{ url_for('invoices.auto_invoices') }}" class="action-btn">
-              <span class="action-icon"><i class="bi bi-receipt"></i></span>Auto Invoices
-            </a>
-          </div>
-          <div class="col-sm-6 col-md-4 col-lg-3">
-            <a href="{{ url_for('policies.auto_apply') }}" class="action-btn primary">
-              <span class="action-icon"><i class="bi bi-lightning-charge"></i></span>Apply for Auto Insurance
-            </a>
-          </div>
-          <div class="col-sm-6 col-md-4 col-lg-3">
-            <a href="{{ url_for('payments.home_payment_create') }}" class="action-btn">
-              <span class="action-icon"><i class="bi bi-credit-card"></i></span>Pay Home Invoice
-            </a>
-          </div>
-          <div class="col-sm-6 col-md-4 col-lg-3">
-            <a href="{{ url_for('payments.auto_payment_create') }}" class="action-btn">
-              <span class="action-icon"><i class="bi bi-credit-card"></i></span>Pay Auto Invoice
-            </a>
-          </div>
-          <div class="col-sm-6 col-md-4 col-lg-3">
-            <a href="{{ url_for('payments.home_payments') }}" class="action-btn">
-              <span class="action-icon"><i class="bi bi-clock-history"></i></span>Payment History
-            </a>
-          </div>
+  {# ── Coverage portrait + upcoming + recent ───────────────── #}
+  <header class="dash-sec-head">
+    <span class="sn">№&nbsp;I</span>
+    <h2>Your Coverage</h2>
+    <span class="rule"></span>
+    <span class="meta">A SUMMARY</span>
+  </header>
+
+  <div class="dash-cols dash-stagger" style="margin-bottom: 1.25rem;">
+    <article class="portrait" aria-label="Home vs Auto split">
+      <svg viewBox="0 0 130 130" role="img" aria-hidden="true">
+        <circle class="donut-track" cx="65" cy="65" r="52"></circle>
+        <circle class="donut-h" cx="65" cy="65" r="52" data-pct="{{ h_pct|round(1) }}"
+                transform="rotate(-90 65 65)"></circle>
+        <circle class="donut-a" cx="65" cy="65" r="52" data-pct="{{ a_pct|round(1) }}"
+                transform="rotate(-90 65 65)"></circle>
+      </svg>
+      <div>
+        <div class="pt-tag">PORTRAIT OF COVERAGE</div>
+        <div class="pt-row">
+          <span class="lbl"><span class="swatch swatch-h"></span>Home premium</span>
+          <span class="val">${{ "{:,.0f}".format(totals.home_premium) }}</span>
+        </div>
+        <div class="pt-row">
+          <span class="lbl"><span class="swatch swatch-a"></span>Auto premium</span>
+          <span class="val">${{ "{:,.0f}".format(totals.auto_premium) }}</span>
+        </div>
+        <div class="pt-row">
+          <span class="lbl">Active policies</span>
+          <span class="val">{{ home_policies|selectattr('STATUS','equalto','C')|list|length + auto_policies|selectattr('STATUS','equalto','C')|list|length }}</span>
         </div>
       </div>
-    </div>
+    </article>
+
+    <article class="dash-panel">
+      <header class="dash-panel-head">
+        <span class="ph-num">i.</span>
+        <span>Up Next · Due</span>
+        <span class="ph-rule"></span>
+        <a class="ph-action" href="{{ url_for('invoices.home_invoices') }}">All invoices →</a>
+      </header>
+      <div class="dash-panel-body flush">
+        {% if upcoming %}
+        <div class="exp-list">
+          {% for u in upcoming %}
+          <div class="exp-row">
+            <div class="exp-leaf">
+              <span class="mo">{{ u.DUE_DATE.strftime('%b') if u.DUE_DATE else '—' }}</span>
+              <span class="dy">{{ u.DUE_DATE.strftime('%d') if u.DUE_DATE else '—' }}</span>
+            </div>
+            <div class="exp-text">
+              {% if u.kind == 'H' %}Home invoice{% else %}Auto invoice{% endif %}
+              <strong>#{{ '%05d'|format(u.INVOICE_ID) }}</strong>
+              <small>POLICY № {{ '%04d'|format(u.pid) }} · DUE {{ u.DUE_DATE.strftime('%Y-%m-%d') if u.DUE_DATE else '—' }}</small>
+            </div>
+            <div class="exp-amt">${{ "{:,.0f}".format(u.PAYMENT_DUE or 0) }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="dash-empty"><span class="e-mark">✓</span>You're all paid up — nothing due.</div>
+        {% endif %}
+      </div>
+    </article>
   </div>
+
+  {# ── Policies — statement cards ──────────────────────────── #}
+  <header class="dash-sec-head">
+    <span class="sn">№&nbsp;II</span>
+    <h2>Policies on File</h2>
+    <span class="rule"></span>
+    <span class="meta">CERTIFICATES</span>
+  </header>
+
+  {% if home_policies or auto_policies %}
+  <div class="stmt-grid dash-stagger">
+    {% for p in home_policies %}
+    <article class="stmt-card">
+      <div class="sc-watermark">HOME</div>
+      <header class="sc-head">
+        <span class="sc-mark">CERT №&nbsp;<span class="num">{{ '%04d'|format(p.HOME_POLICY_ID) }}</span></span>
+        <h3 class="sc-kind">Home</h3>
+      </header>
+      <dl>
+        <dt>Premium</dt><dd><strong>${{ "{:,.2f}".format(p.PREMIUM_AMOUNT) }}</strong> <span style="color:var(--dash-ink-3)">/ yr</span></dd>
+        <dt>Status</dt>
+        <dd>
+          {% if p.STATUS == 'C' %}<span class="tag tag-ok">Current</span>
+          {% else %}<span class="tag tag-x">Expired</span>{% endif %}
+        </dd>
+        <dt>Term</dt><dd>{{ p.START_DATE }} → {{ p.END_DATE }}</dd>
+      </dl>
+      <footer class="sc-foot">
+        <a class="sc-pay" href="{{ url_for('payments.home_payment_create') }}">Pay invoice →</a>
+        <a class="sc-pay" href="{{ url_for('invoices.home_invoices') }}">View invoices</a>
+      </footer>
+    </article>
+    {% endfor %}
+
+    {% for p in auto_policies %}
+    <article class="stmt-card">
+      <div class="sc-watermark">AUTO</div>
+      <header class="sc-head">
+        <span class="sc-mark">CERT №&nbsp;<span class="num">{{ '%04d'|format(p.AUTO_POLICY_ID) }}</span></span>
+        <h3 class="sc-kind">Auto</h3>
+      </header>
+      <dl>
+        <dt>Premium</dt><dd><strong>${{ "{:,.2f}".format(p.AUTO_PREMIUM) }}</strong> <span style="color:var(--dash-ink-3)">/ yr</span></dd>
+        <dt>Status</dt>
+        <dd>
+          {% if p.STATUS == 'C' %}<span class="tag tag-ok">Current</span>
+          {% else %}<span class="tag tag-x">Expired</span>{% endif %}
+        </dd>
+        <dt>Term</dt><dd>{{ p.START_DATE }} → {{ p.END_DATE }}</dd>
+      </dl>
+      <footer class="sc-foot">
+        <a class="sc-pay" href="{{ url_for('payments.auto_payment_create') }}">Pay invoice →</a>
+        <a class="sc-pay" href="{{ url_for('invoices.auto_invoices') }}">View invoices</a>
+      </footer>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <article class="dash-panel" style="margin-bottom: 2rem;">
+    <div class="dash-empty" style="padding: 3rem 1rem;">
+      <span class="e-mark">∅</span>
+      No policies on file yet.<br>
+      <a class="btn-press" style="margin-top: 1rem;" href="{{ url_for('policies.auto_apply') }}">
+        <span>Apply for Coverage</span><span class="ar">→</span>
+      </a>
+    </div>
+  </article>
+  {% endif %}
+
+  {# ── Recent activity + quick actions ─────────────────────── #}
+  <header class="dash-sec-head">
+    <span class="sn">№&nbsp;III</span>
+    <h2>Account Activity</h2>
+    <span class="rule"></span>
+    <span class="meta">RECENT</span>
+  </header>
+
+  <div class="dash-cols dash-stagger">
+    <article class="dash-panel">
+      <header class="dash-panel-head">
+        <span class="ph-num">i.</span>
+        <span>Recent Payments</span>
+        <span class="ph-rule"></span>
+        <a class="ph-action" href="{{ url_for('payments.home_payments') }}">All →</a>
+      </header>
+      <div class="dash-panel-body flush">
+        {% if recent_pays %}
+        <table class="lt-table">
+          <thead>
+            <tr><th>Date</th><th>Kind</th><th>Invoice</th><th>Method</th><th class="right">Amount</th></tr>
+          </thead>
+          <tbody>
+            {% for p in recent_pays %}
+            <tr>
+              <td class="num">{{ p.PAYMENT_DATE.strftime('%Y · %b %d') if p.PAYMENT_DATE else '—' }}</td>
+              <td>
+                {% if p.kind == 'H' %}<span class="tag tag-h">Home</span>
+                {% else %}<span class="tag tag-a">Auto</span>{% endif %}
+              </td>
+              <td class="num">#{{ '%05d'|format(p.INVOICE_ID) }}</td>
+              <td class="name">{{ p.PAYMENT_METHOD }}</td>
+              <td class="right name">${{ "{:,.2f}".format(p.PAYMENT_AMOUNT) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="dash-empty"><span class="e-mark">∅</span>No payments on record yet.</div>
+        {% endif %}
+      </div>
+    </article>
+
+    <article class="dash-panel">
+      <header class="dash-panel-head">
+        <span class="ph-num">ii.</span>
+        <span>Quick Actions</span>
+        <span class="ph-rule"></span>
+      </header>
+      <div class="dash-panel-body flush">
+        <div class="qa-list">
+          <a class="qa is-primary" href="{{ url_for('policies.auto_apply') }}">
+            <span class="qa-num">01.</span>
+            <span class="qa-label">Apply for Auto Insurance</span>
+            <span class="qa-meta">2 min</span>
+            <span class="qa-arrow">→</span>
+          </a>
+          <a class="qa" href="{{ url_for('payments.home_payment_create') }}">
+            <span class="qa-num">02.</span>
+            <span class="qa-label">Pay Home Invoice</span>
+            <span class="qa-arrow">→</span>
+          </a>
+          <a class="qa" href="{{ url_for('payments.auto_payment_create') }}">
+            <span class="qa-num">03.</span>
+            <span class="qa-label">Pay Auto Invoice</span>
+            <span class="qa-arrow">→</span>
+          </a>
+          <a class="qa" href="{{ url_for('invoices.home_invoices') }}">
+            <span class="qa-num">04.</span>
+            <span class="qa-label">Home Invoices</span>
+            <span class="qa-arrow">→</span>
+          </a>
+          <a class="qa" href="{{ url_for('invoices.auto_invoices') }}">
+            <span class="qa-num">05.</span>
+            <span class="qa-label">Auto Invoices</span>
+            <span class="qa-arrow">→</span>
+          </a>
+          <a class="qa" href="{{ url_for('payments.home_payments') }}">
+            <span class="qa-num">06.</span>
+            <span class="qa-label">Payment History</span>
+            <span class="qa-arrow">→</span>
+          </a>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <footer class="dash-colophon">
+    <span>◆ NICE INSURANCE · PRIVATE STATEMENT FOR {{ current_user.email|upper }}</span>
+    <span>BOUND IN GOOD ORDER · NEW YORK</span>
+  </footer>
+
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 {% endblock %}

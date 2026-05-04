@@ -1,5 +1,5 @@
-from flask import Flask, render_template, request
-from flask_login import LoginManager
+from flask import Flask, render_template, request, redirect, url_for
+from flask_login import LoginManager, current_user
 from flask_wtf.csrf import CSRFProtect
 from config import Config
 from db import close_db
@@ -59,6 +59,8 @@ def create_app():
     # --- Root route ---
     @app.route('/')
     def index():
+        if current_user.is_authenticated:
+            return redirect(url_for('dashboard_bp.dashboard'))
         return render_template('index.html')
 
     # --- Error pages ---

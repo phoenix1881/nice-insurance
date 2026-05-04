@@ -1,127 +1,310 @@
 {% extends 'base.html' %}
-{% block title %}Employee Dashboard — NICE Insurance{% endblock %}
+{% block title %}The Underwriter's Desk — NICE Insurance{% endblock %}
+
+{% block head %}
+<link href="{{ url_for('static', filename='css/dashboard.css') }}" rel="stylesheet">
+{% endblock %}
+
 {% block content %}
+{% set today = today_local if today_local else None %}
+{% set total_pol = (stats.home_policies or 0) + (stats.auto_policies or 0) %}
+{% set h_share = (stats.home_premium / stats.total_premium * 100) if stats.total_premium > 0 else 50 %}
+{% set a_share = 100 - h_share %}
 
-<div class="page-header">
-  <div>
-    <h3>Employee Dashboard</h3>
-    <p class="page-subtitle">{{ current_user.email }}</p>
-  </div>
-  <span class="badge-role employee">Employee</span>
-</div>
+<div class="dash">
 
-<!-- Stat cards -->
-<div class="row g-4 mb-5">
-  <div class="col-sm-6 col-xl-3">
-    <div class="stat-card bg-stat-blue">
-      <div class="stat-icon">👥</div>
-      <div class="stat-number">{{ stats.customers }}</div>
-      <div class="stat-label">Total Customers</div>
-      <a href="{{ url_for('customers.list_customers') }}" class="stat-link">View all →</a>
-    </div>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <div class="stat-card bg-stat-teal">
-      <div class="stat-icon">🏠</div>
-      <div class="stat-number">{{ stats.home_policies }}</div>
-      <div class="stat-label">Home Policies</div>
-      <a href="{{ url_for('policies.home_list') }}" class="stat-link">View all →</a>
-    </div>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <div class="stat-card bg-stat-purple">
-      <div class="stat-icon">🚗</div>
-      <div class="stat-number">{{ stats.auto_policies }}</div>
-      <div class="stat-label">Auto Policies</div>
-      <a href="{{ url_for('policies.auto_list') }}" class="stat-link">View all →</a>
-    </div>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <div class="stat-card bg-stat-orange">
-      <div class="stat-icon">🚙</div>
-      <div class="stat-number">{{ stats.vehicles }}</div>
-      <div class="stat-label">Insured Vehicles</div>
-      <a href="{{ url_for('vehicles.vehicle_list') }}" class="stat-link">View all →</a>
-    </div>
-  </div>
-</div>
+  {# ── Masthead ─────────────────────────────────────────────── #}
+  <header class="dash-masthead" aria-label="Masthead">
+    <span class="mh-edition">VOL. 01 — №&nbsp;01 · INTERNAL EDITION</span>
+    <span class="mh-name">The Daily Ledger</span>
+    <span class="mh-meta"><span class="mh-dot"></span>BOOKS OPEN · {{ current_user.email|upper }}</span>
+  </header>
 
-<div class="row g-4">
-  <!-- Recent customers -->
-  <div class="col-lg-7">
-    <div class="card">
-      <div class="card-header-nice">
-        <i class="bi bi-people me-2"></i>Recent Customers
-        <a href="{{ url_for('customers.create') }}" class="btn btn-sm btn-light ms-auto">
-          <i class="bi bi-plus"></i> Add
+  {# ── Hero ─────────────────────────────────────────────────── #}
+  <section class="dash-hero">
+    <div>
+      <p class="greeting-eyebrow">UNDERWRITER'S DESK · DASHBOARD</p>
+      <h1>
+        Good morning,<br>
+        <em>the books are</em> <span class="out">open.</span>
+      </h1>
+      <p class="lede">
+        A unified view of the day's writing — customers, policies, vehicles,
+        and the unhurried mechanics of premium and payment.
+      </p>
+      <div class="dash-ctas">
+        <a href="{{ url_for('analytics.analytics') }}" class="btn-press">
+          <span>Open Analytics</span><span class="ar">→</span>
         </a>
+        <a href="{{ url_for('customers.create') }}" class="btn-link-edit">New customer →</a>
       </div>
-      <div class="card-body p-0">
-        {% if recent %}
-        <table class="table table-nice mb-0">
-          <thead>
-            <tr><th>ID</th><th>Name</th><th>Type</th><th></th></tr>
-          </thead>
-          <tbody>
+    </div>
+
+    <aside class="headline-num" aria-label="Total premium written">
+      <div class="hn-label">Premium Written · Active</div>
+      <div class="hn-val">
+        $<span class="js-countup" data-target="{{ stats.total_premium|round(0,'floor')|int }}" data-format="currency">0</span>
+      </div>
+      <div class="split-bar" aria-hidden="true">
+        <div class="sb-h" data-w="{{ h_share|round(1) }}"></div>
+        <div class="sb-a" data-w="{{ a_share|round(1) }}"></div>
+      </div>
+      <div class="split-bar-key">
+        <span><span class="swatch swatch-h"></span>HOME ${{ "{:,.0f}".format(stats.home_premium) }}</span>
+        <span><span class="swatch swatch-a"></span>AUTO ${{ "{:,.0f}".format(stats.auto_premium) }}</span>
+      </div>
+      <p class="hn-foot">↳ <strong>{{ stats.home_active + stats.auto_active }}</strong> active policies across <strong>{{ stats.customers }}</strong> customers.</p>
+    </aside>
+  </section>
+
+  {# ── KPI strip ────────────────────────────────────────────── #}
+  <header class="dash-sec-head">
+    <span class="sn">№&nbsp;I</span>
+    <h2>By the Numbers</h2>
+    <span class="rule"></span>
+    <span class="meta">AS OF TODAY</span>
+  </header>
+
+  <div class="kpi-strip">
+    <article class="kpi">
+      <div class="k-tag"><span class="num">01.</span><span>Customers</span></div>
+      <div class="k-val"><span class="js-countup" data-target="{{ stats.customers }}">0</span></div>
+      <div class="k-label">On the books, all-time.</div>
+      <div class="k-spark" data-values="3,4,5,6,8,9,11,12,{{ stats.customers }}"></div>
+      <a class="k-link" href="{{ url_for('customers.list_customers') }}">View all</a>
+    </article>
+
+    <article class="kpi">
+      <div class="k-tag"><span class="num">02.</span><span>Home Policies</span></div>
+      <div class="k-val">
+        <span class="js-countup" data-target="{{ stats.home_policies }}">0</span>
+        <span class="suf">/ {{ stats.home_active }} active</span>
+      </div>
+      <div class="k-label">Roof, contents, and four walls accounted for.</div>
+      <a class="k-link" href="{{ url_for('policies.home_list') }}">All home</a>
+    </article>
+
+    <article class="kpi">
+      <div class="k-tag"><span class="num">03.</span><span>Auto Policies</span></div>
+      <div class="k-val">
+        <span class="js-countup" data-target="{{ stats.auto_policies }}">0</span>
+        <span class="suf">/ {{ stats.auto_active }} active</span>
+      </div>
+      <div class="k-label">{{ stats.vehicles }} insured vehicles · {{ stats.drivers }} drivers.</div>
+      <a class="k-link" href="{{ url_for('policies.auto_list') }}">All auto</a>
+    </article>
+
+    <article class="kpi">
+      <div class="k-tag"><span class="num">04.</span><span>Outstanding</span></div>
+      <div class="k-val">
+        $<span class="js-countup" data-target="{{ stats.outstanding_amount|round(0,'floor')|int }}" data-format="currency">0</span>
+      </div>
+      <div class="k-label">{{ stats.outstanding_count }} unpaid invoice{{ '' if stats.outstanding_count == 1 else 's' }} pending.</div>
+      <a class="k-link" href="{{ url_for('invoices.home_invoices') }}">Reconcile</a>
+    </article>
+  </div>
+
+  {# ── Two-column body ─────────────────────────────────────── #}
+  <header class="dash-sec-head">
+    <span class="sn">№&nbsp;II</span>
+    <h2>On the Books</h2>
+    <span class="rule"></span>
+    <span class="meta">RECENT &amp; UPCOMING</span>
+  </header>
+
+  <div class="dash-cols dash-stagger">
+
+    <div class="left-col">
+      {# Recent customers #}
+      <article class="dash-panel">
+        <header class="dash-panel-head">
+          <span class="ph-num">i.</span>
+          <span>Recent Customers</span>
+          <span class="ph-rule"></span>
+          <a class="ph-action" href="{{ url_for('customers.create') }}">＋ Add customer</a>
+        </header>
+        <div class="dash-panel-body flush">
+          {% if recent %}
+          <div class="cust-list">
             {% for c in recent %}
-            <tr>
-              <td><code>#{{ c.CUSTOMER_ID }}</code></td>
-              <td>{{ c.CUSTOMER_FNAME }} {{ c.CUSTOMER_LNAME }}</td>
-              <td>
-                {% if c.CUST_TYPE == 'A' %}
-                  <span class="badge badge-type-a">Auto</span>
-                {% elif c.CUST_TYPE == 'H' %}
-                  <span class="badge badge-type-h">Home</span>
-                {% else %}
-                  <span class="badge badge-type-b">Both</span>
-                {% endif %}
-              </td>
-              <td>
-                <a href="{{ url_for('customers.detail', cid=c.CUSTOMER_ID) }}"
-                   class="btn btn-sm btn-outline-secondary">View</a>
-              </td>
-            </tr>
+            <a class="cust-row" href="{{ url_for('customers.detail', cid=c.CUSTOMER_ID) }}">
+              <span class="cust-num">№ {{ '%04d'|format(c.CUSTOMER_ID) }}</span>
+              <span>
+                <span class="cust-name">{{ c.CUSTOMER_FNAME }} {{ c.CUSTOMER_LNAME }}</span><br>
+                <span class="cust-loc">{{ c.CITY }}{% if c.STATE %} · {{ c.STATE }}{% endif %}</span>
+              </span>
+              <span class="cust-tags">
+                {% if c.CUST_TYPE == 'A' %}<span class="tag tag-a">Auto</span>
+                {% elif c.CUST_TYPE == 'H' %}<span class="tag tag-h">Home</span>
+                {% else %}<span class="tag tag-b">Both</span>{% endif %}
+              </span>
+            </a>
             {% endfor %}
-          </tbody>
-        </table>
-        {% else %}
-        <div class="empty-state">
-          <span class="ei">👥</span>
-          <p>No customers yet.</p>
-          <a href="{{ url_for('customers.create') }}" class="btn btn-nice-primary">Add First Customer</a>
+          </div>
+          {% else %}
+          <div class="dash-empty">
+            <span class="e-mark">∅</span>
+            No customers yet — the ledger is fresh.
+          </div>
+          {% endif %}
         </div>
-        {% endif %}
-      </div>
+      </article>
+
+      {# Recent payments #}
+      <article class="dash-panel">
+        <header class="dash-panel-head">
+          <span class="ph-num">ii.</span>
+          <span>Recent Payments</span>
+          <span class="ph-rule"></span>
+          <a class="ph-action" href="{{ url_for('payments.home_payments') }}">All payments →</a>
+        </header>
+        <div class="dash-panel-body flush">
+          {% if recent_payments %}
+          <table class="lt-table">
+            <thead>
+              <tr>
+                <th>Date</th><th>Kind</th><th>Invoice</th><th>Method</th><th class="right">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in recent_payments %}
+              <tr>
+                <td class="num">{{ p.PAYMENT_DATE.strftime('%Y · %b %d') if p.PAYMENT_DATE else '—' }}</td>
+                <td>
+                  {% if p.kind == 'H' %}<span class="tag tag-h">Home</span>
+                  {% else %}<span class="tag tag-a">Auto</span>{% endif %}
+                </td>
+                <td class="num">#{{ '%05d'|format(p.INVOICE_ID) }}</td>
+                <td class="name">{{ p.PAYMENT_METHOD }}</td>
+                <td class="right name">${{ "{:,.2f}".format(p.PAYMENT_AMOUNT) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <div class="dash-empty"><span class="e-mark">∅</span> No payments recorded yet.</div>
+          {% endif %}
+        </div>
+      </article>
+    </div>
+
+    <div class="right-col">
+      {# 6-month payment trend (Chart.js sparkline) #}
+      {% if sparkline %}
+      <article class="dash-panel">
+        <header class="dash-panel-head">
+          <span class="ph-num">iii.</span>
+          <span>Payment Trend · Last 6 Months</span>
+          <span class="ph-rule"></span>
+        </header>
+        <div class="dash-panel-body" style="position: relative; height: 180px;">
+          <canvas id="chartSparkline" data-chart='{
+            "type": "line",
+            "data": {
+              "labels": {{ sparkline | map(attribute="month") | list | tojson }},
+              "datasets": [{
+                "label": "Total Revenue",
+                "data": {{ sparkline | map(attribute="rev") | map("float") | list | tojson }},
+                "fill": true
+              }]
+            },
+            "options": {
+              "plugins": {"legend": {"display": false}},
+              "scales": {
+                "x": {"ticks": {"font": {"size": 10}}},
+                "y": {"beginAtZero": true, "ticks": {"font": {"size": 10}}}
+              }
+            }
+          }'></canvas>
+        </div>
+      </article>
+      {% endif %}
+
+      {# Expiring soon #}
+      <article class="dash-panel">
+        <header class="dash-panel-head">
+          <span class="ph-num">iv.</span>
+          <span>Expiring · Next 60 days</span>
+          <span class="ph-rule"></span>
+        </header>
+        <div class="dash-panel-body flush">
+          {% if expiring %}
+          <div class="exp-list">
+            {% for e in expiring %}
+            <div class="exp-row">
+              <div class="exp-leaf">
+                <span class="mo">{{ e.END_DATE.strftime('%b') if e.END_DATE else '—' }}</span>
+                <span class="dy">{{ e.END_DATE.strftime('%d') if e.END_DATE else '—' }}</span>
+              </div>
+              <div class="exp-text">
+                {% if e.kind == 'H' %}Home Policy{% else %}Auto Policy{% endif %}
+                <strong>#{{ '%04d'|format(e.pid) }}</strong>
+                <small>CUSTOMER № {{ '%04d'|format(e.CUSTOMER_ID) }} · {{ e.END_DATE.strftime('%Y-%m-%d') if e.END_DATE else '—' }}</small>
+              </div>
+              <div class="exp-amt">${{ "{:,.0f}".format(e.premium or 0) }}</div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="dash-empty"><span class="e-mark">∅</span> Nothing expires in the next 60 days.</div>
+          {% endif %}
+        </div>
+      </article>
+
+      {# Quick actions #}
+      <article class="dash-panel">
+        <header class="dash-panel-head">
+          <span class="ph-num">iv.</span>
+          <span>Quick Actions</span>
+          <span class="ph-rule"></span>
+        </header>
+        <div class="dash-panel-body flush">
+          <div class="qa-list">
+            <a class="qa is-primary" href="{{ url_for('policies.auto_apply') }}">
+              <span class="qa-num">01.</span>
+              <span class="qa-label">Auto Insurance Application</span>
+              <span class="qa-meta">3-step</span>
+              <span class="qa-arrow">→</span>
+            </a>
+            <a class="qa" href="{{ url_for('policies.home_create') }}">
+              <span class="qa-num">02.</span>
+              <span class="qa-label">New Home Policy</span>
+              <span class="qa-arrow">→</span>
+            </a>
+            <a class="qa" href="{{ url_for('customers.create') }}">
+              <span class="qa-num">03.</span>
+              <span class="qa-label">Add Customer</span>
+              <span class="qa-arrow">→</span>
+            </a>
+            <a class="qa" href="{{ url_for('vehicles.vehicle_create') }}">
+              <span class="qa-num">04.</span>
+              <span class="qa-label">Add Vehicle</span>
+              <span class="qa-arrow">→</span>
+            </a>
+            <a class="qa" href="{{ url_for('vehicles.driver_create') }}">
+              <span class="qa-num">05.</span>
+              <span class="qa-label">Add Driver</span>
+              <span class="qa-arrow">→</span>
+            </a>
+            <a class="qa" href="{{ url_for('analytics.analytics') }}">
+              <span class="qa-num">06.</span>
+              <span class="qa-label">Business Analytics</span>
+              <span class="qa-meta">6 reports</span>
+              <span class="qa-arrow">→</span>
+            </a>
+          </div>
+        </div>
+      </article>
     </div>
   </div>
 
-  <!-- Quick actions -->
-  <div class="col-lg-5">
-    <div class="card">
-      <div class="card-header-nice"><i class="bi bi-lightning me-2"></i>Quick Actions</div>
-      <div class="card-body p-3">
-        <div class="action-list">
-          <a href="{{ url_for('customers.create') }}" class="action-btn">
-            <span class="action-icon"><i class="bi bi-person-plus"></i></span>New Customer
-          </a>
-          <a href="{{ url_for('policies.home_create') }}" class="action-btn">
-            <span class="action-icon"><i class="bi bi-house"></i></span>New Home Policy
-          </a>
-          <a href="{{ url_for('policies.auto_apply') }}" class="action-btn primary">
-            <span class="action-icon"><i class="bi bi-lightning-charge"></i></span>Auto Insurance Application
-          </a>
-          <a href="{{ url_for('vehicles.vehicle_create') }}" class="action-btn">
-            <span class="action-icon"><i class="bi bi-truck"></i></span>Add Vehicle
-          </a>
-          <a href="{{ url_for('vehicles.driver_create') }}" class="action-btn">
-            <span class="action-icon"><i class="bi bi-person-badge"></i></span>Add Driver
-          </a>
-          <a href="{{ url_for('analytics.analytics') }}" class="action-btn primary">
-            <span class="action-icon"><i class="bi bi-bar-chart"></i></span>Business Analytics
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
+  <footer class="dash-colophon">
+    <span>◆ NICE INSURANCE · INTERNAL · CONFIDENTIAL</span>
+    <span>SET IN BRICOLAGE GROTESQUE · DM SANS · JETBRAINS MONO</span>
+  </footer>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 {% endblock %}

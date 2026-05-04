@@ -9,7 +9,96 @@
       <li class="breadcrumb-item active">Analytics</li>
     </ol></nav>
     <h3>Business Analytics</h3>
-    <p class="page-subtitle">6 SQL business queries on live data</p>
+    <p class="page-subtitle">6 SQL business queries on live data, plus interactive charts</p>
+  </div>
+</div>
+
+<!-- ── Visualization row ─────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-7">
+    <div class="card h-100">
+      <div class="card-header-nice"><i class="bi bi-graph-up me-2"></i>Monthly Revenue (Home vs Auto)</div>
+      <div class="card-body" style="position: relative; height: 320px;">
+        <canvas id="chartMonthlyRevenue" data-chart='{
+          "type": "line",
+          "data": {
+            "labels": {{ q5 | map(attribute="MONTH") | list | reverse | list | tojson }},
+            "datasets": [
+              {"label": "Home Revenue ($)",
+               "data": {{ q5 | map(attribute="HOME_REVENUE") | map("float") | list | reverse | list | tojson }}},
+              {"label": "Auto Revenue ($)",
+               "data": {{ q5 | map(attribute="AUTO_REVENUE") | map("float") | list | reverse | list | tojson }}}
+            ]
+          },
+          "options": {
+            "scales": {"y": {"beginAtZero": true, "ticks": {"callback": null}}}
+          }
+        }'></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="card h-100">
+      <div class="card-header-nice"><i class="bi bi-pie-chart me-2"></i>Premium Mix (Active Policies)</div>
+      <div class="card-body" style="position: relative; height: 320px;">
+        <canvas id="chartPremiumMix" data-chart='{
+          "type": "doughnut",
+          "data": {
+            "labels": ["Home", "Auto"],
+            "datasets": [{
+              "data": [
+                {{ q5 | map(attribute="HOME_REVENUE") | map("float") | sum }},
+                {{ q5 | map(attribute="AUTO_REVENUE") | map("float") | sum }}
+              ]
+            }]
+          }
+        }'></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <div class="card h-100">
+      <div class="card-header-nice"><i class="bi bi-bar-chart-line me-2"></i>Top Customers by Combined Premium</div>
+      <div class="card-body" style="position: relative; height: 320px;">
+        <canvas id="chartTopCustomers" data-chart='{
+          "type": "bar",
+          "data": {
+            "labels": {{ q6 | map(attribute="CUSTOMER_LNAME") | list | tojson }},
+            "datasets": [
+              {"label": "Home", "data": {{ q6 | map(attribute="HOME_TOTAL") | map("float") | list | tojson }}, "stack": "p"},
+              {"label": "Auto", "data": {{ q6 | map(attribute="AUTO_TOTAL") | map("float") | list | tojson }}, "stack": "p"}
+            ]
+          },
+          "options": {
+            "scales": {"x": {"stacked": true}, "y": {"stacked": true, "beginAtZero": true}}
+          }
+        }'></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="card h-100">
+      <div class="card-header-nice"><i class="bi bi-geo-alt me-2"></i>Premium by State (Top 10)</div>
+      <div class="card-body" style="position: relative; height: 320px;">
+        <canvas id="chartByState" data-chart='{
+          "type": "bar",
+          "data": {
+            "labels": {{ q7 | map(attribute="STATE") | list | tojson }},
+            "datasets": [
+              {"label": "Home", "data": {{ q7 | map(attribute="HOME_PREMIUM") | map("float") | list | tojson }}, "stack": "p"},
+              {"label": "Auto", "data": {{ q7 | map(attribute="AUTO_PREMIUM") | map("float") | list | tojson }}, "stack": "p"}
+            ]
+          },
+          "options": {
+            "indexAxis": "y",
+            "scales": {"x": {"stacked": true, "beginAtZero": true}, "y": {"stacked": true}}
+          }
+        }'></canvas>
+      </div>
+    </div>
   </div>
 </div>
 
