@@ -114,7 +114,9 @@ def register():
         email    = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
         confirm  = request.form.get('confirm', '')
-        role     = request.form.get('role', 'customer')
+        # Public registration is customer-only.
+        # Employees are created exclusively by existing employees via /employees/add.
+        role = 'customer'
 
         if not email or not password or not confirm:
             flash('All fields are required.', 'danger')
@@ -125,26 +127,26 @@ def register():
         if password != confirm:
             flash('Passwords do not match.', 'danger')
             return render_template('auth/register.html')
-        if role not in ('customer', 'employee'):
-            flash('Invalid role.', 'danger')
-            return render_template('auth/register.html')
         if _email_taken(email):
             flash('An account with that email already exists.', 'danger')
             return render_template('auth/register.html')
 
         if role == 'customer':
-            fname    = request.form.get('fname', '').strip()
-            lname    = request.form.get('lname', '').strip()
-            street   = request.form.get('street', '').strip()
-            city     = request.form.get('city', '').strip()
-            state    = request.form.get('state', '').strip()
-            zip_code = request.form.get('zip', '').strip()
-            marital  = request.form.get('marital', 'S')
-            gender   = request.form.get('gender') or None
+            fname     = request.form.get('fname', '').strip()
+            lname     = request.form.get('lname', '').strip()
+            street    = request.form.get('street', '').strip()
+            city      = request.form.get('city', '').strip()
+            state     = request.form.get('state', '').strip()
+            zip_code  = request.form.get('zip', '').strip()
+            marital   = request.form.get('marital', 'S')
+            gender    = request.form.get('gender') or None
+            cust_type = request.form.get('cust_type', 'A')
 
             if not all([fname, lname, street, city, state, zip_code]):
                 flash('All address fields are required for customer registration.', 'danger')
                 return render_template('auth/register.html')
+            if cust_type not in ('A', 'H', 'B'):
+                cust_type = 'A'
 
             conn = get_db()
             cur = conn.cursor()
@@ -153,8 +155,8 @@ def register():
                     """INSERT INTO NTV_CUSTOMER
                        (CUSTOMER_FNAME, CUSTOMER_LNAME, STREET, CITY, STATE, ZIP,
                         CUST_GENDER, CUST_MARITAL, CUST_TYPE)
-                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'A')""",
-                    (fname, lname, street, city, state, zip_code, gender, marital)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                    (fname, lname, street, city, state, zip_code, gender, marital, cust_type)
                 )
                 customer_id = cur.lastrowid
                 pw_hash = _bcrypt.hashpw(password.encode('utf-8'), _bcrypt.gensalt(rounds=12))
@@ -169,10 +171,13 @@ def register():
                 return render_template('auth/register.html')
             finally:
                 cur.close()
-        else:
-            User.create(email, password, role='employee')
-            conn = get_db()
-            conn.commit()
+
+            # Auto-login and send straight to the apply page
+            new_user = User.get_by_email(email)
+            if new_user:
+                login_user(new_user, remember=False)
+                flash(f'Welcome, {fname}! Your account is ready. Apply for insurance below.', 'success')
+                return redirect(url_for('policies.customer_apply'))
 
         flash('Account created! Please log in.', 'success')
         return redirect(url_for('auth.login'))
@@ -340,6 +345,33 @@ def dashboard():
         stats['outstanding_count']  = int((outstanding['h_n'] or 0) + (outstanding['a_n'] or 0))
         stats['outstanding_amount'] = float((outstanding['h_amt'] or 0) + (outstanding['a_amt'] or 0))
 
+        # ── Pending applications waiting for employee activation ────────────
+        pending_home = query(
+            """SELECT hp.HOME_POLICY_ID, hp.START_DATE, hp.END_DATE,
+                      c.CUSTOMER_ID, c.CUSTOMER_FNAME, c.CUSTOMER_LNAME,
+                      COUNT(h.HOME_ID) AS home_count
+               FROM NTV_HOME_POLICY hp
+               JOIN NTV_CUSTOMER c ON c.CUSTOMER_ID = hp.CUSTOMER_ID
+               LEFT JOIN NTV_HOME h ON h.HOME_POLICY_ID = hp.HOME_POLICY_ID
+               WHERE hp.STATUS = 'P'
+               GROUP BY hp.HOME_POLICY_ID, c.CUSTOMER_ID, c.CUSTOMER_FNAME,
+                        c.CUSTOMER_LNAME, hp.START_DATE, hp.END_DATE
+               ORDER BY hp.HOME_POLICY_ID DESC"""
+        )
+        pending_auto = query(
+            """SELECT ap.AUTO_POLICY_ID, ap.START_DATE, ap.END_DATE,
+                      c.CUSTOMER_ID, c.CUSTOMER_FNAME, c.CUSTOMER_LNAME,
+                      COUNT(v.VEHICLE_ID) AS vehicle_count
+               FROM NTV_AUTO_POLICY ap
+               JOIN NTV_CUSTOMER c ON c.CUSTOMER_ID = ap.CUSTOMER_ID
+               LEFT JOIN NTV_VEHICLE v ON v.AUTO_POLICY_ID = ap.AUTO_POLICY_ID
+               WHERE ap.STATUS = 'P'
+               GROUP BY ap.AUTO_POLICY_ID, c.CUSTOMER_ID, c.CUSTOMER_FNAME,
+                        c.CUSTOMER_LNAME, ap.START_DATE, ap.END_DATE
+               ORDER BY ap.AUTO_POLICY_ID DESC"""
+        )
+        stats['pending_count'] = len(pending_home) + len(pending_auto)
+
         expiring = query(
             "SELECT 'H' AS kind, HOME_POLICY_ID AS pid, CUSTOMER_ID, END_DATE, PREMIUM_AMOUNT AS premium "
             "FROM NTV_HOME_POLICY WHERE END_DATE BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 60 DAY) "
@@ -385,7 +417,9 @@ def dashboard():
                                recent=recent_customers,
                                expiring=expiring,
                                recent_payments=recent_payments,
-                               sparkline=spark)
+                               sparkline=spark,
+                               pending_home=pending_home,
+                               pending_auto=pending_auto)
     else:
         cid = current_user.customer_id
         home_policies = query(

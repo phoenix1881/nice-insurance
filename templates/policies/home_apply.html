@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+{% block title %}Apply for Home Insurance — NICE Insurance{% endblock %}
+{% block content %}
+
+<nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice mb-2">
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+  {% if is_employee %}
+  <li class="breadcrumb-item"><a href="{{ url_for('policies.home_list') }}">Home Policies</a></li>
+  {% endif %}
+  <li class="breadcrumb-item active">Apply for Home Insurance</li>
+</ol></nav>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <div class="card mb-4" style="background:linear-gradient(135deg,var(--nice-navy),var(--nice-blue));color:#fff;border-radius:14px;">
+      <div class="card-body py-4 px-4 d-flex align-items-center gap-3">
+        <span style="font-size:2.5rem;">🏠</span>
+        <div>
+          <h4 class="fw-bold mb-1">Home Insurance Application</h4>
+          <p class="mb-0 opacity-75 small">
+            Creates a policy and its first property in one step.
+            {% if not is_employee %}An employee will review and set your premium.{% endif %}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <form method="POST" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <!-- ── 1: Policy ──────────────────────────────────────────────────── -->
+      <div class="card mb-4">
+        <div class="card-header-nice">
+          <span class="badge bg-white text-dark me-2">1</span>
+          <i class="bi bi-file-text me-2"></i>Policy Details
+        </div>
+        <div class="card-body p-4">
+
+          {% if is_employee %}
+          <div class="mb-3">
+            <label class="form-label">Customer <span class="text-danger">*</span></label>
+            <select class="form-select" name="customer_id" id="customer_id" required>
+              <option value="">— Select customer —</option>
+              {% for c in customers %}
+              <option value="{{ c.CUSTOMER_ID }}"
+                {% if preselect_cid|string == c.CUSTOMER_ID|string %}selected{% endif %}>
+                #{{ c.CUSTOMER_ID }} — {{ c.CUSTOMER_FNAME }} {{ c.CUSTOMER_LNAME }}
+              </option>
+              {% endfor %}
+            </select>
+            <div class="form-text text-muted">Only customers with type H or B listed.</div>
+          </div>
+          {% else %}
+          <div class="alert alert-info py-2 small mb-3">
+            <i class="bi bi-person-check me-1"></i>
+            Policy will be assigned to: <strong>{{ customers[0].CUSTOMER_FNAME }} {{ customers[0].CUSTOMER_LNAME }}</strong>
+          </div>
+          {% endif %}
+
+          <div class="row g-3 mb-3">
+            <div class="col">
+              <label class="form-label">Coverage Start Date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" name="start_date" required min="{{ today }}">
+              {% if not is_employee %}<div class="form-text">Today or future date.</div>{% endif %}
+            </div>
+            <div class="col">
+              <label class="form-label">Coverage End Date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" name="end_date" required>
+            </div>
+          </div>
+
+          {% if is_employee %}
+          <div class="row g-3">
+            <div class="col">
+              <label class="form-label">Annual Premium ($) <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" class="form-control" name="premium" step="0.01" min="0.01" required placeholder="0.00">
+              </div>
+            </div>
+            <div class="col">
+              <label class="form-label">Status</label>
+              <select class="form-select" name="status">
+                <option value="C" selected>Current (activate now)</option>
+                <option value="P">Pending</option>
+                <option value="E">Expired</option>
+              </select>
+            </div>
+          </div>
+          {% else %}
+          <div class="alert alert-warning py-2 small mb-0">
+            <i class="bi bi-info-circle me-1"></i>Premium will be set by an employee after review.
+          </div>
+          {% endif %}
+
+        </div>
+      </div>
+
+      <!-- ── 2: Property ────────────────────────────────────────────────── -->
+      <div class="card mb-4">
+        <div class="card-header-nice">
+          <span class="badge bg-white text-dark me-2">2</span>
+          <i class="bi bi-house-door me-2"></i>Property
+        </div>
+        <div class="card-body p-4">
+
+          {% if is_employee %}
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Pre-fill from existing property
+              <span class="text-muted fw-normal small">(optional)</span>
+            </label>
+            <select class="form-select" id="prefill_home">
+              <option value="">— Select to pre-fill fields below —</option>
+              {% set htypes = {'S':'Single-family','M':'Multi-family','C':'Condominium','T':'Townhouse'} %}
+              {% for h in existing_homes %}
+              <option value='{{ {"purchase_date": h.PURCHASE_DATE|string, "purchase_value": h.PURCHASE_VALUE|float, "home_area": h.HOME_AREA|float, "home_type": h.HOME_TYPE, "swimming_pool": h.SWIMMING_POOL or "", "auto_fire_notif": h.AUTO_FIRE_NOTIF|int, "home_security_system": h.HOME_SECURITY_SYSTEM|int, "basement": h.BASEMENT|int} | tojson }}'>
+                {{ htypes.get(h.HOME_TYPE, h.HOME_TYPE) }} — {{ h.HOME_AREA }} sq ft — ${{ h.PURCHASE_VALUE }}
+                ({{ h.CUSTOMER_FNAME }} {{ h.CUSTOMER_LNAME }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label">Purchase Date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" name="purchase_date" id="p_purchase_date" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Purchase Value ($) <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" class="form-control" name="purchase_value" id="p_purchase_value"
+                       step="0.01" min="1" placeholder="0.00" required>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label">Home Area (sq ft) <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" name="home_area" id="p_home_area"
+                     step="0.01" min="1" placeholder="e.g. 2000" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Home Type <span class="text-danger">*</span></label>
+              <select class="form-select" name="home_type" id="p_home_type" required>
+                <option value="">— Select —</option>
+                <option value="S">Single-family</option>
+                <option value="M">Multi-family</option>
+                <option value="C">Condominium</option>
+                <option value="T">Townhouse</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-3 align-items-end mb-2">
+            <div class="col-md-4">
+              <label class="form-label">Swimming Pool</label>
+              <select class="form-select" name="swimming_pool" id="p_swimming_pool">
+                <option value="">None</option>
+                <option value="U">Underground</option>
+                <option value="O">Overground</option>
+                <option value="I">Indoor</option>
+                <option value="M">Multiple</option>
+              </select>
+            </div>
+            <div class="col-md-8 d-flex gap-3 flex-wrap align-items-center pb-1">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="auto_fire_notif"
+                       id="auto_fire_notif" value="1">
+                <label class="form-check-label" for="auto_fire_notif">Auto Fire Alarm</label>
+              </div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="home_security_system"
+                       id="home_security_system" value="1">
+                <label class="form-check-label" for="home_security_system">Security System</label>
+              </div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="basement"
+                       id="basement" value="1">
+                <label class="form-check-label" for="basement">Basement</label>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="alert alert-success d-flex gap-2 align-items-start mb-4">
+        <i class="bi bi-shield-check fs-5 mt-1"></i>
+        <div class="small">
+          <strong>One-step application:</strong> Creates the home policy and property
+          in a single atomic transaction.
+          {% if is_employee %}Monthly invoices are auto-generated when status is Current.{% endif %}
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-nice-primary px-5 py-2">
+          <i class="bi bi-shield-check me-2"></i>
+          {% if is_employee %}Submit Application{% else %}Submit for Review{% endif %}
+        </button>
+        <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn btn-outline-secondary px-4">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if is_employee %}
+<script>
+document.getElementById('prefill_home').addEventListener('change', function() {
+  if (!this.value) return;
+  var h = JSON.parse(this.value);
+  document.getElementById('p_purchase_date').value  = h.purchase_date  || '';
+  document.getElementById('p_purchase_value').value = h.purchase_value || '';
+  document.getElementById('p_home_area').value      = h.home_area      || '';
+  document.getElementById('p_home_type').value      = h.home_type      || '';
+  document.getElementById('p_swimming_pool').value  = h.swimming_pool  || '';
+  document.getElementById('auto_fire_notif').checked      = !!h.auto_fire_notif;
+  document.getElementById('home_security_system').checked = !!h.home_security_system;
+  document.getElementById('basement').checked             = !!h.basement;
+});
+</script>
+{% endif %}
+{% endblock %}

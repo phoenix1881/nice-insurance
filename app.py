@@ -46,6 +46,7 @@ def create_app():
     from routes.invoices  import invoices_bp
     from routes.payments  import payments_bp
     from routes.analytics import analytics_bp
+    from routes.admin     import admin_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -55,6 +56,7 @@ def create_app():
     app.register_blueprint(invoices_bp)
     app.register_blueprint(payments_bp)
     app.register_blueprint(analytics_bp)
+    app.register_blueprint(admin_bp)
 
     # --- Root route ---
     @app.route('/')

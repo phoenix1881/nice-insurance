@@ -104,6 +104,89 @@
     </article>
   </div>
 
+  {# ── Pending Applications ────────────────────────────────── #}
+  {% if pending_home or pending_auto %}
+  <header class="dash-sec-head">
+    <span class="sn">⚡</span>
+    <h2>Pending Applications</h2>
+    <span class="rule"></span>
+    <span class="meta">ACTION REQUIRED — {{ stats.pending_count }} AWAITING ACTIVATION</span>
+  </header>
+  <div class="dash-cols">
+    {% if pending_home %}
+    <div>
+      <article class="dash-panel">
+        <header class="dash-panel-head">
+          <span class="ph-num">🏠</span>
+          <span>Pending Home Insurance</span>
+          <span class="ph-rule"></span>
+          <span class="badge bg-warning text-dark">{{ pending_home|length }}</span>
+        </header>
+        <div class="dash-panel-body flush">
+          <table class="table table-sm mb-0" style="font-size:0.82rem;">
+            <thead class="table-light"><tr>
+              <th>#</th><th>Customer</th><th>Start</th><th>Properties</th><th></th>
+            </tr></thead>
+            <tbody>
+            {% for p in pending_home %}
+            <tr>
+              <td><code>#{{ p.HOME_POLICY_ID }}</code></td>
+              <td>{{ p.CUSTOMER_FNAME }} {{ p.CUSTOMER_LNAME }}</td>
+              <td>{{ p.START_DATE }}</td>
+              <td><span class="badge bg-secondary">{{ p.home_count }}</span></td>
+              <td>
+                <a href="{{ url_for('policies.home_activate', pid=p.HOME_POLICY_ID) }}"
+                   class="btn btn-sm btn-warning py-0 px-2">
+                  <i class="bi bi-lightning-charge me-1"></i>Activate
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </div>
+    {% endif %}
+
+    {% if pending_auto %}
+    <div>
+      <article class="dash-panel">
+        <header class="dash-panel-head">
+          <span class="ph-num">🚗</span>
+          <span>Pending Auto Insurance</span>
+          <span class="ph-rule"></span>
+          <span class="badge bg-warning text-dark">{{ pending_auto|length }}</span>
+        </header>
+        <div class="dash-panel-body flush">
+          <table class="table table-sm mb-0" style="font-size:0.82rem;">
+            <thead class="table-light"><tr>
+              <th>#</th><th>Customer</th><th>Start</th><th>Vehicles</th><th></th>
+            </tr></thead>
+            <tbody>
+            {% for p in pending_auto %}
+            <tr>
+              <td><code>#{{ p.AUTO_POLICY_ID }}</code></td>
+              <td>{{ p.CUSTOMER_FNAME }} {{ p.CUSTOMER_LNAME }}</td>
+              <td>{{ p.START_DATE }}</td>
+              <td><span class="badge bg-secondary">{{ p.vehicle_count }}</span></td>
+              <td>
+                <a href="{{ url_for('policies.auto_activate', pid=p.AUTO_POLICY_ID) }}"
+                   class="btn btn-sm btn-warning py-0 px-2">
+                  <i class="bi bi-lightning-charge me-1"></i>Activate
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
   {# ── Two-column body ─────────────────────────────────────── #}
   <header class="dash-sec-head">
     <span class="sn">№&nbsp;II</span>
@@ -266,7 +349,7 @@
               <span class="qa-meta">3-step</span>
               <span class="qa-arrow">→</span>
             </a>
-            <a class="qa" href="{{ url_for('policies.home_create') }}">
+            <a class="qa" href="{{ url_for('policies.home_apply') }}">
               <span class="qa-num">02.</span>
               <span class="qa-label">New Home Policy</span>
               <span class="qa-arrow">→</span>

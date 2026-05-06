@@ -10,8 +10,8 @@
     </ol></nav>
     <h3>Home Policies</h3>
   </div>
-  <a href="{{ url_for('policies.home_create') }}" class="btn btn-nice-primary">
-    <i class="bi bi-plus-circle me-1"></i>New Policy
+  <a href="{{ url_for('policies.home_apply') }}" class="btn btn-nice-primary">
+    <i class="bi bi-lightning-charge me-1"></i>New Home Policy
   </a>
 </div>
 
@@ -25,7 +25,16 @@
     <div class="table-responsive">
       <table class="table table-nice mb-0">
         <thead>
-          <tr><th>ID</th><th>Customer</th><th>Start</th><th>End</th><th>Premium</th><th>Status</th><th>Actions</th></tr>
+          <tr>
+            <th>ID</th>
+            <th>Customer</th>
+            <th>Properties</th>
+            <th>Start</th>
+            <th>End</th>
+            <th>Premium</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
         </thead>
         <tbody>
           {% for p in policies %}
@@ -34,6 +43,14 @@
             <td>
               <a href="{{ url_for('customers.detail', cid=p.CUSTOMER_ID) }}">
                 {{ p.CUSTOMER_FNAME }} {{ p.CUSTOMER_LNAME }}
+              </a>
+            </td>
+            <td>
+              <a href="{{ url_for('policies.property_list') }}" class="text-decoration-none">
+                <span class="badge bg-secondary">
+                  <i class="bi bi-house-door me-1"></i>{{ p.home_count }}
+                  propert{{ 'y' if p.home_count == 1 else 'ies' }}
+                </span>
               </a>
             </td>
             <td>{{ p.START_DATE }}</td>
@@ -48,14 +65,10 @@
               <div class="d-flex gap-1">
                 <a href="{{ url_for('policies.home_edit', pid=p.HOME_POLICY_ID) }}"
                    class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
-                <form method="POST"
-                      action="{{ url_for('policies.home_delete', pid=p.HOME_POLICY_ID) }}"
-                      class="delete-form d-inline">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button class="btn btn-sm btn-outline-danger" type="submit">
-                    <i class="bi bi-trash"></i>
-                  </button>
-                </form>
+                <button class="btn btn-sm btn-outline-danger"
+                        onclick="openPolicyDelete('home', {{ p.HOME_POLICY_ID }})">
+                  <i class="bi bi-trash"></i>
+                </button>
               </div>
             </td>
           </tr>
@@ -67,9 +80,59 @@
     <div class="empty-state">
       <span class="ei">🏠</span>
       <p>No home policies yet.</p>
-      <a href="{{ url_for('policies.home_create') }}" class="btn btn-nice-primary">Create First Policy</a>
+      <a href="{{ url_for('policies.home_apply') }}" class="btn btn-nice-primary">Create First Policy</a>
     </div>
     {% endif %}
   </div>
 </div>
+
+<!-- Policy delete confirmation modal -->
+<div class="modal fade" id="policyDeleteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-warning">
+      <div class="modal-header bg-warning">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Home Policy</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>This will permanently delete <strong>Home Policy #<span id="pdPolicyId"></span></strong> and all its homes, invoices, and payments.</p>
+        <p class="text-muted small">Type <code>DELETE</code> to confirm:</p>
+        <input type="text" class="form-control" id="pdConfirmInput" placeholder="DELETE" autocomplete="off">
+        <div id="pdConfirmError" class="text-danger small mt-1 d-none">You must type DELETE exactly.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form method="POST" id="pdForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="confirm_text" id="pdConfirmHidden" value="">
+          <button type="submit" class="btn btn-danger" id="pdSubmitBtn" disabled>
+            <i class="bi bi-trash me-1"></i>Delete Policy
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openPolicyDelete(type, pid) {
+  document.getElementById('pdPolicyId').textContent = pid;
+  document.getElementById('pdForm').action = '/' + (type === 'home' ? 'home' : 'auto') + '-policies/' + pid + '/delete';
+  document.getElementById('pdConfirmInput').value = '';
+  document.getElementById('pdConfirmHidden').value = '';
+  document.getElementById('pdSubmitBtn').disabled = true;
+  document.getElementById('pdConfirmError').classList.add('d-none');
+  new bootstrap.Modal(document.getElementById('policyDeleteModal')).show();
+}
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('pdConfirmInput').addEventListener('input', function() {
+    const ok = this.value.trim() === 'DELETE';
+    document.getElementById('pdConfirmHidden').value = this.value.trim();
+    document.getElementById('pdSubmitBtn').disabled = !ok;
+    document.getElementById('pdConfirmError').classList.toggle('d-none', ok || !this.value);
+  });
+});
+</script>
 {% endblock %}

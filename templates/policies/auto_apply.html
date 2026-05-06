@@ -13,18 +13,15 @@
 <div class="row justify-content-center">
   <div class="col-lg-8">
 
-    <!-- Header banner -->
     <div class="card mb-4" style="background:linear-gradient(135deg,var(--nice-navy),var(--nice-blue));color:#fff;border-radius:14px;">
-      <div class="card-body py-4 px-4">
-        <div class="d-flex align-items-center gap-3">
-          <span style="font-size:2.5rem;">🚗</span>
-          <div>
-            <h4 class="fw-bold mb-1">Auto Insurance Application</h4>
-            <p class="mb-0 opacity-75 small">
-              Fill in your policy, vehicle, and driver details below.
-              Everything is created together in one step.
-            </p>
-          </div>
+      <div class="card-body py-4 px-4 d-flex align-items-center gap-3">
+        <span style="font-size:2.5rem;">🚗</span>
+        <div>
+          <h4 class="fw-bold mb-1">Auto Insurance Application</h4>
+          <p class="mb-0 opacity-75 small">
+            Creates a policy, vehicle, and primary driver in one step.
+            {% if not current_user.is_employee %}An employee will review and set your premium.{% endif %}
+          </p>
         </div>
       </div>
     </div>
@@ -32,7 +29,7 @@
     <form method="POST" novalidate>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-      <!-- ── SECTION 1: Policy ─────────────────────────────────────────── -->
+      <!-- ── 1: Policy ──────────────────────────────────────────────────── -->
       <div class="card mb-4">
         <div class="card-header-nice">
           <span class="badge bg-white text-dark me-2">1</span>
@@ -46,27 +43,24 @@
             <select class="form-select" name="customer_id" required>
               <option value="">— Select customer —</option>
               {% for c in customers %}
-              <option value="{{ c.CUSTOMER_ID }}">
+              <option value="{{ c.CUSTOMER_ID }}"
+                {% if preselect_cid|string == c.CUSTOMER_ID|string %}selected{% endif %}>
                 #{{ c.CUSTOMER_ID }} — {{ c.CUSTOMER_FNAME }} {{ c.CUSTOMER_LNAME }}
               </option>
               {% endfor %}
             </select>
-            <div class="form-text text-muted">Only customers with type A or B listed.</div>
           </div>
           {% else %}
-          <!-- Customer auto-assigned for logged-in customer -->
-          <input type="hidden" name="customer_id" value="{{ customers[0].CUSTOMER_ID }}">
           <div class="alert alert-info py-2 small mb-3">
             <i class="bi bi-person-check me-1"></i>
-            Policy will be assigned to your account:
-            <strong>{{ customers[0].CUSTOMER_FNAME }} {{ customers[0].CUSTOMER_LNAME }}</strong>
+            Policy will be assigned to: <strong>{{ customers[0].CUSTOMER_FNAME }} {{ customers[0].CUSTOMER_LNAME }}</strong>
           </div>
           {% endif %}
 
           <div class="row g-3 mb-3">
             <div class="col">
               <label class="form-label">Coverage Start Date <span class="text-danger">*</span></label>
-              <input type="date" class="form-control" name="start_date" required>
+              <input type="date" class="form-control" name="start_date" required min="{{ today }}">
             </div>
             <div class="col">
               <label class="form-label">Coverage End Date <span class="text-danger">*</span></label>
@@ -74,74 +68,92 @@
             </div>
           </div>
 
+          {% if current_user.is_employee %}
           <div class="row g-3">
             <div class="col">
               <label class="form-label">Annual Premium ($) <span class="text-danger">*</span></label>
               <div class="input-group">
                 <span class="input-group-text">$</span>
-                <input type="number" class="form-control" name="premium"
-                       step="0.01" min="0.01" required placeholder="0.00">
+                <input type="number" class="form-control" name="premium" step="0.01" min="0.01" required placeholder="0.00">
               </div>
             </div>
             <div class="col">
-              <label class="form-label">Status <span class="text-danger">*</span></label>
+              <label class="form-label">Status</label>
               <select class="form-select" name="status">
-                <option value="C" selected>Current</option>
+                <option value="C" selected>Current (activate now)</option>
+                <option value="P">Pending</option>
                 <option value="E">Expired</option>
               </select>
             </div>
           </div>
+          {% else %}
+          <div class="alert alert-warning py-2 small mb-0">
+            <i class="bi bi-info-circle me-1"></i>Premium will be set by an employee after review.
+          </div>
+          {% endif %}
+
         </div>
       </div>
 
-      <!-- ── SECTION 2: Vehicle ────────────────────────────────────────── -->
+      <!-- ── 2: Vehicle ─────────────────────────────────────────────────── -->
       <div class="card mb-4">
         <div class="card-header-nice">
           <span class="badge bg-white text-dark me-2">2</span>
-          <i class="bi bi-car-front me-2"></i>Vehicle Details
+          <i class="bi bi-car-front me-2"></i>Vehicle
         </div>
         <div class="card-body p-4">
 
+          {% if current_user.is_employee %}
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Pre-fill from existing vehicle
+              <span class="text-muted fw-normal small">(optional)</span>
+            </label>
+            <select class="form-select" id="prefill_vehicle">
+              <option value="">— Select to pre-fill fields below —</option>
+              {% for v in existing_vehicles %}
+              <option value='{{ {"vin": v.VEHICLE_VIN, "make": v.VEHICLE_MAKE, "model": v.VEHICLE_MODEL, "year": v.VEHICLE_YEAR, "vstatus": v.VEHICLE_STATUS} | tojson }}'>
+                {{ v.VEHICLE_YEAR }} {{ v.VEHICLE_MAKE }} {{ v.VEHICLE_MODEL }} — {{ v.VEHICLE_VIN }}
+                ({{ v.CUSTOMER_FNAME }} {{ v.CUSTOMER_LNAME }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+
           <div class="mb-3">
-            <label class="form-label">VIN (Vehicle Identification Number) <span class="text-danger">*</span></label>
+            <label class="form-label">VIN <span class="text-danger">*</span></label>
             <input type="text" class="form-control font-monospace text-uppercase"
-                   name="vin" maxlength="17" minlength="17" required
-                   placeholder="e.g. 1HGBH41JXMN109186"
-                   oninput="this.value=this.value.toUpperCase()">
-            <div class="form-text text-muted">Exactly 17 characters — found on the dashboard or door jamb.</div>
+                   name="vin" id="vin" maxlength="17" minlength="17" required
+                   placeholder="17-character VIN" oninput="this.value=this.value.toUpperCase()">
           </div>
-
-          <div class="row g-3 mb-3">
-            <div class="col">
+          <div class="row g-3 mb-0">
+            <div class="col-md-4">
               <label class="form-label">Make <span class="text-danger">*</span></label>
-              <input type="text" class="form-control" name="make" required placeholder="e.g. Toyota">
+              <input type="text" class="form-control" name="make" id="v_make" required placeholder="Toyota">
             </div>
-            <div class="col">
+            <div class="col-md-4">
               <label class="form-label">Model <span class="text-danger">*</span></label>
-              <input type="text" class="form-control" name="model" required placeholder="e.g. Camry">
+              <input type="text" class="form-control" name="model" id="v_model" required placeholder="Camry">
             </div>
-          </div>
-
-          <div class="row g-3">
-            <div class="col">
+            <div class="col-md-2">
               <label class="form-label">Year <span class="text-danger">*</span></label>
-              <input type="number" class="form-control" name="year"
-                     min="1900" max="2100" required placeholder="e.g. 2022">
+              <input type="number" class="form-control" name="year" id="v_year" required min="1900" max="2100">
             </div>
-            <div class="col">
-              <label class="form-label">Ownership Status <span class="text-danger">*</span></label>
-              <select class="form-select" name="vstatus" required>
-                <option value="">— Select —</option>
-                <option value="O">Owned outright</option>
-                <option value="F">Financed (loan)</option>
+            <div class="col-md-2">
+              <label class="form-label">Ownership <span class="text-danger">*</span></label>
+              <select class="form-select" name="vstatus" id="v_vstatus" required>
+                <option value="">—</option>
+                <option value="O">Owned</option>
+                <option value="F">Financed</option>
                 <option value="L">Leased</option>
               </select>
             </div>
           </div>
+
         </div>
       </div>
 
-      <!-- ── SECTION 3: Primary Driver ─────────────────────────────────── -->
+      <!-- ── 3: Primary Driver ──────────────────────────────────────────── -->
       <div class="card mb-4">
         <div class="card-header-nice">
           <span class="badge bg-white text-dark me-2">3</span>
@@ -149,54 +161,93 @@
         </div>
         <div class="card-body p-4">
 
-          <div class="mb-3">
-            <label class="form-label">Driver's License Number <span class="text-danger">*</span></label>
-            <input type="text" class="form-control font-monospace text-uppercase"
-                   name="license_num" maxlength="15" required
-                   placeholder="e.g. NY1234567"
-                   oninput="this.value=this.value.toUpperCase()">
+          {% if current_user.is_employee %}
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Pre-fill from existing driver
+              <span class="text-muted fw-normal small">(optional)</span>
+            </label>
+            <select class="form-select" id="prefill_driver">
+              <option value="">— Select to pre-fill fields below —</option>
+              {% for d in existing_drivers %}
+              <option value='{{ {"license": d.LICENSE_NUM, "fname": d.DRIVER_FNAME, "lname": d.DRIVER_LNAME, "dob": d.DRIVER_DOB|string} | tojson }}'>
+                {{ d.DRIVER_FNAME }} {{ d.DRIVER_LNAME }} — {{ d.LICENSE_NUM }}
+              </option>
+              {% endfor %}
+            </select>
           </div>
+          {% endif %}
 
+          <div class="mb-3">
+            <label class="form-label">License Number <span class="text-danger">*</span></label>
+            <input type="text" class="form-control font-monospace text-uppercase"
+                   name="license_num" id="d_license" maxlength="15" required
+                   placeholder="e.g. NY1234567" oninput="this.value=this.value.toUpperCase()">
+          </div>
           <div class="row g-3 mb-3">
             <div class="col">
               <label class="form-label">First Name <span class="text-danger">*</span></label>
-              <input type="text" class="form-control" name="driver_fname" required placeholder="Jane">
+              <input type="text" class="form-control" name="driver_fname" id="d_fname" required placeholder="First name">
             </div>
             <div class="col">
               <label class="form-label">Last Name <span class="text-danger">*</span></label>
-              <input type="text" class="form-control" name="driver_lname" required placeholder="Smith">
+              <input type="text" class="form-control" name="driver_lname" id="d_lname" required placeholder="Last name">
             </div>
           </div>
-
-          <div class="col-md-6">
+          <div class="col-md-4">
             <label class="form-label">Date of Birth <span class="text-danger">*</span></label>
-            <input type="date" class="form-control" name="driver_dob" required>
-            <div class="form-text text-muted">Age is calculated automatically from date of birth.</div>
+            <input type="date" class="form-control" name="driver_dob" id="d_dob" required>
           </div>
 
         </div>
       </div>
 
-      <!-- ── Summary notice ────────────────────────────────────────────── -->
       <div class="alert alert-success d-flex gap-2 align-items-start mb-4">
         <i class="bi bi-shield-check fs-5 mt-1"></i>
         <div class="small">
-          <strong>One-step application:</strong> Submitting this form will create your
-          auto policy, register your vehicle, and add the primary driver — all in a
-          single transaction. Additional drivers can be added from the Vehicles → Drivers section.
+          <strong>One-step application:</strong> Creates the policy, vehicle, and primary driver
+          in a single atomic transaction.
+          {% if current_user.is_employee %}Monthly invoices are auto-generated when status is Current.{% endif %}
         </div>
       </div>
 
       <div class="d-flex gap-2">
         <button type="submit" class="btn btn-nice-primary px-5 py-2">
-          <i class="bi bi-shield-check me-2"></i>Submit Application
+          <i class="bi bi-shield-check me-2"></i>
+          {% if current_user.is_employee %}Submit Application{% else %}Submit for Review{% endif %}
         </button>
-        <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn btn-outline-secondary px-4">
-          Cancel
-        </a>
+        <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn btn-outline-secondary px-4">Cancel</a>
       </div>
-
     </form>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+{% if current_user.is_employee %}
+<script>
+(function() {
+  var vSel = document.getElementById('prefill_vehicle');
+  var dSel = document.getElementById('prefill_driver');
+
+  if (vSel) vSel.addEventListener('change', function() {
+    if (!this.value) return;
+    var v = JSON.parse(this.value);
+    document.getElementById('vin').value       = v.vin     || '';
+    document.getElementById('v_make').value    = v.make    || '';
+    document.getElementById('v_model').value   = v.model   || '';
+    document.getElementById('v_year').value    = v.year    || '';
+    document.getElementById('v_vstatus').value = v.vstatus || '';
+  });
+
+  if (dSel) dSel.addEventListener('change', function() {
+    if (!this.value) return;
+    var d = JSON.parse(this.value);
+    document.getElementById('d_license').value = d.license || '';
+    document.getElementById('d_fname').value   = d.fname   || '';
+    document.getElementById('d_lname').value   = d.lname   || '';
+    document.getElementById('d_dob').value     = d.dob     || '';
+  });
+})();
+</script>
+{% endif %}
 {% endblock %}

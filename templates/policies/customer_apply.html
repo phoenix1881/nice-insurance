@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Apply for Insurance — NICE Insurance{% endblock %}
+{% block content %}
+
+<div class="row justify-content-center mt-4">
+  <div class="col-lg-7">
+
+    <div class="text-center mb-4">
+      <div class="auth-mark mb-3" style="font-size:1.4rem;">NI</div>
+      <h3 class="fw-bold">Welcome, {{ customer.CUSTOMER_FNAME }}!</h3>
+      <p class="text-muted">Your account is ready. Apply for insurance coverage below.</p>
+    </div>
+
+    {% set type = customer.CUST_TYPE %}
+
+    <!-- Pending notice -->
+    {% if pending_home or pending_auto %}
+    <div class="alert alert-info mb-4">
+      <i class="bi bi-clock-history me-2"></i>
+      You have
+      {% if pending_home %}<strong>{{ pending_home }} home</strong>{% endif %}
+      {% if pending_home and pending_auto %} and {% endif %}
+      {% if pending_auto %}<strong>{{ pending_auto }} auto</strong>{% endif %}
+      application(s) pending employee review. An employee will set your premium and activate your policy.
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+
+      <!-- Home Insurance card -->
+      {% if type in ('H', 'B') %}
+      <div class="col-md-6">
+        <div class="card h-100 border-0 shadow-sm">
+          <div class="card-body p-4 text-center">
+            <div style="font-size:3rem;">🏠</div>
+            <h5 class="fw-bold mt-2 mb-1">Home Insurance</h5>
+            <p class="text-muted small mb-3">
+              Insure one or more properties under a single policy.
+              An employee will review and set your premium.
+            </p>
+            {% if pending_home %}
+            <div class="badge bg-warning text-dark mb-2">{{ pending_home }} pending</div><br>
+            {% endif %}
+            <a href="{{ url_for('policies.home_apply') }}" class="btn btn-nice-primary btn-sm px-4">
+              <i class="bi bi-house-door me-1"></i>Apply for Home Insurance
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Auto Insurance card -->
+      {% if type in ('A', 'B') %}
+      <div class="col-md-6">
+        <div class="card h-100 border-0 shadow-sm">
+          <div class="card-body p-4 text-center">
+            <div style="font-size:3rem;">🚗</div>
+            <h5 class="fw-bold mt-2 mb-1">Auto Insurance</h5>
+            <p class="text-muted small mb-3">
+              Cover one or more vehicles. Add your primary driver for each.
+              An employee will review and set your premium.
+            </p>
+            {% if pending_auto %}
+            <div class="badge bg-warning text-dark mb-2">{{ pending_auto }} pending</div><br>
+            {% endif %}
+            <a href="{{ url_for('policies.auto_apply') }}" class="btn btn-nice-primary btn-sm px-4">
+              <i class="bi bi-car-front me-1"></i>Apply for Auto Insurance
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+
+    <div class="text-center mt-4">
+      <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-speedometer2 me-1"></i>Go to Dashboard
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

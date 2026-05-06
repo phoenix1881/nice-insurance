@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Employee — NICE Insurance{% endblock %}
+{% block content %}
+
+<nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice mb-2">
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('admin.employee_list') }}">Employees</a></li>
+  <li class="breadcrumb-item active">{{ action }} Employee</li>
+</ol></nav>
+
+<div class="card mx-auto" style="max-width:480px;">
+  <div class="card-header-nice d-flex align-items-center gap-2">
+    <i class="bi bi-person-plus text-warning"></i>
+    {{ action }} Employee Account
+    <span class="badge bg-danger ms-auto" style="font-size:.6rem;">SUPERUSER ONLY</span>
+  </div>
+  <div class="card-body p-4">
+    <form method="POST" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="mb-3">
+        <label class="form-label">Email <span class="text-danger">*</span></label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+          <input type="email" class="form-control" name="email"
+                 placeholder="employee@nice.com" required autofocus>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Password <span class="text-danger">*</span></label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-lock"></i></span>
+          <input type="password" class="form-control" name="password"
+                 placeholder="Min 8 characters" required minlength="8" id="pwInput">
+          <button class="btn btn-outline-secondary" type="button" id="togglePw">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label">Role <span class="text-danger">*</span></label>
+        <select class="form-select" name="role">
+          <option value="employee" selected>Employee (standard)</option>
+          <option value="superuser">Superuser (admin)</option>
+        </select>
+        <div class="form-text text-danger">
+          <i class="bi bi-exclamation-triangle me-1"></i>
+          Only grant superuser if this person should manage employees and hard-delete customers.
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-nice-primary px-4">
+          <i class="bi bi-person-check me-2"></i>Create Employee
+        </button>
+        <a href="{{ url_for('admin.employee_list') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('togglePw').addEventListener('click', function() {
+  const inp = document.getElementById('pwInput');
+  const icon = this.querySelector('i');
+  if (inp.type === 'password') { inp.type = 'text';     icon.className = 'bi bi-eye-slash'; }
+  else                         { inp.type = 'password'; icon.className = 'bi bi-eye'; }
+});
+</script>
+{% endblock %}

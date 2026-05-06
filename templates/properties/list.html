@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Properties — NICE Insurance{% endblock %}
+{% block content %}
+
+<nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice mb-2">
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+  <li class="breadcrumb-item active">Properties</li>
+</ol></nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0"><i class="bi bi-house-door me-2"></i>Properties</h4>
+  <a href="{{ url_for('policies.home_apply') }}" class="btn btn-nice-primary btn-sm">
+    <i class="bi bi-plus-circle me-1"></i>New Home Policy + Property
+  </a>
+</div>
+
+{% if not properties %}
+<div class="alert alert-info"><i class="bi bi-info-circle me-2"></i>No properties on file.</div>
+{% else %}
+<div class="table-responsive">
+  <table class="table table-nice table-hover align-middle">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Customer</th>
+        <th>Type</th>
+        <th>Area (sq ft)</th>
+        <th>Value</th>
+        <th>Purchase Date</th>
+        <th>Policy</th>
+        <th>Policy Status</th>
+        <th>Features</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in properties %}
+      {% set type_map = {'S':'Single-family','M':'Multi-family','C':'Condominium','T':'Townhouse'} %}
+      {% set pool_map = {'U':'Underground pool','O':'Overground pool','I':'Indoor pool','M':'Multiple pools'} %}
+      <tr>
+        <td class="text-muted small">#{{ p.HOME_ID }}</td>
+        <td>
+          <a href="{{ url_for('customers.detail', cid=p.CUSTOMER_ID) }}" class="text-decoration-none">
+            {{ p.CUSTOMER_FNAME }} {{ p.CUSTOMER_LNAME }}
+          </a>
+        </td>
+        <td><span class="badge bg-secondary">{{ type_map.get(p.HOME_TYPE, p.HOME_TYPE) }}</span></td>
+        <td>{{ "{:,.0f}".format(p.HOME_AREA) }}</td>
+        <td>${{ "{:,.0f}".format(p.PURCHASE_VALUE) }}</td>
+        <td>{{ p.PURCHASE_DATE }}</td>
+        <td class="text-muted small">#{{ p.HOME_POLICY_ID }}</td>
+        <td>
+          {% if p.POLICY_STATUS == 'C' %}
+          <span class="badge bg-success">Current</span>
+          {% else %}
+          <span class="badge bg-danger">Expired</span>
+          {% endif %}
+        </td>
+        <td>
+          <div class="d-flex gap-1 flex-wrap">
+            {% if p.AUTO_FIRE_NOTIF %}<span class="badge bg-warning text-dark" title="Auto fire alarm"><i class="bi bi-fire"></i></span>{% endif %}
+            {% if p.HOME_SECURITY_SYSTEM %}<span class="badge bg-info text-dark" title="Security system"><i class="bi bi-shield-check"></i></span>{% endif %}
+            {% if p.BASEMENT %}<span class="badge bg-secondary" title="Basement">Basement</span>{% endif %}
+            {% if p.SWIMMING_POOL %}<span class="badge bg-primary" title="Pool">{{ pool_map.get(p.SWIMMING_POOL, '') }}</span>{% endif %}
+          </div>
+        </td>
+        <td class="text-end">
+          <a href="{{ url_for('policies.property_edit', hid=p.HOME_ID) }}"
+             class="btn btn-sm btn-outline-secondary me-1">
+            <i class="bi bi-pencil"></i>
+          </a>
+          <form method="POST"
+                action="{{ url_for('policies.property_delete', hid=p.HOME_ID) }}"
+                class="d-inline"
+                onsubmit="return confirm('Delete this property?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger">
+              <i class="bi bi-trash"></i>
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

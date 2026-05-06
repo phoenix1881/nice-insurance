@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% block title %}Employee Management — NICE Insurance{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+      <li class="breadcrumb-item active">Employee Management</li>
+    </ol></nav>
+    <h3><i class="bi bi-shield-lock me-2 text-danger"></i>Employee Management
+      <span class="badge bg-danger ms-2" style="font-size:.6rem;vertical-align:middle;">SUPERUSER ONLY</span>
+    </h3>
+  </div>
+  <a href="{{ url_for('admin.employee_new') }}" class="btn btn-nice-primary">
+    <i class="bi bi-person-plus me-1"></i>Add Employee
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-header-nice">
+    <i class="bi bi-people me-2"></i>All Employee Accounts
+    <span class="badge bg-light text-dark ms-2">{{ employees|length }}</span>
+  </div>
+  <div class="card-body p-0">
+    {% if employees %}
+    <div class="table-responsive">
+      <table class="table table-nice mb-0">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Created</th>
+            <th>Last Login</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in employees %}
+          <tr>
+            <td><code>{{ e.USER_ID }}</code></td>
+            <td>{{ e.EMAIL }}</td>
+            <td>
+              {% if e.ROLE == 'superuser' %}
+                <span class="badge bg-danger">Superuser</span>
+              {% else %}
+                <span class="badge bg-secondary">Employee</span>
+              {% endif %}
+            </td>
+            <td class="text-muted small">{{ e.CREATED_AT.strftime('%Y-%m-%d') if e.CREATED_AT else '—' }}</td>
+            <td class="text-muted small">{{ e.LAST_LOGIN_AT.strftime('%Y-%m-%d %H:%M') if e.LAST_LOGIN_AT else 'Never' }}</td>
+            <td>
+              <div class="d-flex gap-1">
+                <!-- Reset password -->
+                <button class="btn btn-sm btn-outline-secondary"
+                        onclick="openResetPw({{ e.USER_ID }}, '{{ e.EMAIL }}')"
+                        title="Reset password">
+                  <i class="bi bi-key"></i>
+                </button>
+                <!-- Delete (not yourself) -->
+                {% if e.USER_ID != current_user.id %}
+                <button class="btn btn-sm btn-outline-danger"
+                        onclick="openEmpDelete({{ e.USER_ID }}, '{{ e.EMAIL }}')"
+                        title="Delete employee">
+                  <i class="bi bi-trash"></i>
+                </button>
+                {% else %}
+                <button class="btn btn-sm btn-outline-secondary" disabled title="Cannot delete your own account">
+                  <i class="bi bi-person-fill-lock"></i>
+                </button>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="p-4 text-center text-muted">No employee accounts found.</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Reset Password Modal -->
+<div class="modal fade" id="resetPwModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-key me-2"></i>Reset Password</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>Resetting password for: <strong id="rpEmail"></strong></p>
+        <form method="POST" id="rpForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="form-label">New Password <span class="text-danger">*</span></label>
+          <input type="password" class="form-control" name="new_password"
+                 id="rpPwInput" minlength="8" required placeholder="Min 8 characters">
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" form="rpForm" class="btn btn-nice-primary">
+          <i class="bi bi-key me-1"></i>Reset Password
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Employee Modal -->
+<div class="modal fade" id="empDeleteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-danger">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Employee</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>Delete account: <strong id="edEmail" class="text-danger"></strong></p>
+        <p class="text-muted small">This removes the login account only. Customer data is not affected.</p>
+        <label class="form-label">Type <code>DELETE</code> to confirm:</label>
+        <input type="text" class="form-control" id="edConfirmInput" placeholder="DELETE" autocomplete="off">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form method="POST" id="edForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="confirm_text" id="edConfirmHidden" value="">
+          <button type="submit" class="btn btn-danger" id="edSubmitBtn" disabled>
+            <i class="bi bi-trash me-1"></i>Delete Employee
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openResetPw(uid, email) {
+  document.getElementById('rpEmail').textContent = email;
+  document.getElementById('rpForm').action = '/admin/employees/' + uid + '/reset-password';
+  document.getElementById('rpPwInput').value = '';
+  new bootstrap.Modal(document.getElementById('resetPwModal')).show();
+}
+
+function openEmpDelete(uid, email) {
+  document.getElementById('edEmail').textContent = email;
+  document.getElementById('edForm').action = '/admin/employees/' + uid + '/delete';
+  document.getElementById('edConfirmInput').value = '';
+  document.getElementById('edConfirmHidden').value = '';
+  document.getElementById('edSubmitBtn').disabled = true;
+  new bootstrap.Modal(document.getElementById('empDeleteModal')).show();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('edConfirmInput').addEventListener('input', function() {
+    const ok = this.value.trim() === 'DELETE';
+    document.getElementById('edConfirmHidden').value = this.value.trim();
+    document.getElementById('edSubmitBtn').disabled = !ok;
+  });
+});
+</script>
+{% endblock %}

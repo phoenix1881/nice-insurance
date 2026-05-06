@@ -8,7 +8,7 @@
   <li class="breadcrumb-item active">{{ action }}</li>
 </ol></nav>
 
-<div class="card mx-auto" style="max-width:560px;">
+<div class="card mx-auto" style="max-width:600px;">
   <div class="card-header-nice"><i class="bi bi-car-front me-2"></i>{{ action }} Vehicle</div>
   <div class="card-body p-4">
     <form method="POST" novalidate>
@@ -22,6 +22,7 @@
           <option value="{{ p.AUTO_POLICY_ID }}"
             {{ 'selected' if vehicle and vehicle.AUTO_POLICY_ID == p.AUTO_POLICY_ID }}>
             Policy #{{ p.AUTO_POLICY_ID }} — {{ p.CUSTOMER_FNAME }} {{ p.CUSTOMER_LNAME }}
+            ({{ 'Current' if p.STATUS == 'C' else 'Pending' }})
           </option>
           {% endfor %}
         </select>
@@ -31,7 +32,8 @@
         <label class="form-label">VIN <span class="text-danger">*</span></label>
         <input type="text" class="form-control font-monospace text-uppercase" name="vin"
                maxlength="17" minlength="17" required placeholder="17-character VIN"
-               value="{{ vehicle.VEHICLE_VIN if vehicle else '' }}">
+               value="{{ vehicle.VEHICLE_VIN if vehicle else '' }}"
+               oninput="this.value=this.value.toUpperCase()">
         <div class="form-text">Exactly 17 characters.</div>
       </div>
 
@@ -57,12 +59,83 @@
         <div class="col">
           <label class="form-label">Ownership Status <span class="text-danger">*</span></label>
           <select class="form-select" name="vstatus" required>
-            <option value="O" {{ 'selected' if vehicle and vehicle.VEHICLE_STATUS == 'O' }}>Owned</option>
-            <option value="F" {{ 'selected' if vehicle and vehicle.VEHICLE_STATUS == 'F' }}>Financed</option>
+            <option value="" {{ 'selected' if not vehicle }}>— Select —</option>
+            <option value="O" {{ 'selected' if vehicle and vehicle.VEHICLE_STATUS == 'O' }}>Owned outright</option>
+            <option value="F" {{ 'selected' if vehicle and vehicle.VEHICLE_STATUS == 'F' }}>Financed (loan)</option>
             <option value="L" {{ 'selected' if vehicle and vehicle.VEHICLE_STATUS == 'L' }}>Leased</option>
           </select>
         </div>
       </div>
+
+      {% if action == 'Create' %}
+      <!-- ── Primary Driver ───────────────────────────────────────── -->
+      <div class="border-top pt-4 mt-2 mb-4">
+        <p class="fw-semibold mb-3">
+          <i class="bi bi-person-badge me-2 text-primary"></i>Primary Driver
+          <span class="text-danger">*</span>
+        </p>
+
+        <div class="mb-4">
+          <label class="form-label">
+            Pre-fill from existing driver
+            <span class="text-muted fw-normal small">(optional — or fill in new details below)</span>
+          </label>
+          <select class="form-select" id="prefill_driver">
+            <option value="">— Select to pre-fill (optional) —</option>
+            {% for d in all_drivers %}
+            <option value='{{ {"license": d.LICENSE_NUM, "fname": d.DRIVER_FNAME, "lname": d.DRIVER_LNAME, "dob": d.DRIVER_DOB|string} | tojson }}'>
+              {{ d.DRIVER_FNAME }} {{ d.DRIVER_LNAME }} — {{ d.LICENSE_NUM }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small">License Number <span class="text-danger">*</span></label>
+          <input type="text" class="form-control font-monospace text-uppercase"
+                 name="license_num" maxlength="15" required placeholder="e.g. NY1234567"
+                 oninput="this.value=this.value.toUpperCase()">
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col">
+            <label class="form-label small">First Name <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" name="driver_fname" required placeholder="First name">
+          </div>
+          <div class="col">
+            <label class="form-label small">Last Name <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" name="driver_lname" required placeholder="Last name">
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label small">Date of Birth <span class="text-danger">*</span></label>
+          <input type="date" class="form-control" name="driver_dob" required>
+        </div>
+      </div>
+      {% else %}
+      <!-- Edit: show current driver info (read-only, edit via Drivers page) -->
+      {% if driver %}
+      <div class="alert alert-light border mb-4">
+        <p class="fw-semibold small mb-2"><i class="bi bi-person-badge me-1 text-primary"></i>Current Primary Driver</p>
+        <div class="small text-muted">
+          <strong>{{ driver.DRIVER_FNAME }} {{ driver.DRIVER_LNAME }}</strong>
+          &nbsp;&middot;&nbsp; License: <span class="font-monospace">{{ driver.LICENSE_NUM }}</span>
+          &nbsp;&middot;&nbsp; DOB: {{ driver.DRIVER_DOB }}
+        </div>
+        <a href="{{ url_for('vehicles.driver_edit', did=driver.DRIVER_ID) }}"
+           class="btn btn-sm btn-outline-secondary mt-2">
+          <i class="bi bi-pencil me-1"></i>Edit Driver
+        </a>
+      </div>
+      {% else %}
+      <div class="alert alert-warning small mb-4">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        No driver linked to this vehicle.
+        <a href="{{ url_for('vehicles.driver_create') }}" class="alert-link">Add a driver</a>.
+      </div>
+      {% endif %}
+      {% endif %}
 
       <div class="d-flex gap-2">
         <button type="submit" class="btn btn-nice-primary px-4">
@@ -73,4 +146,19 @@
     </form>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+{% if action == 'Create' %}
+<script>
+document.getElementById('prefill_driver').addEventListener('change', function() {
+  if (!this.value) return;
+  var d = JSON.parse(this.value);
+  document.querySelector('[name=license_num]').value  = d.license || '';
+  document.querySelector('[name=driver_fname]').value = d.fname   || '';
+  document.querySelector('[name=driver_lname]').value = d.lname   || '';
+  document.querySelector('[name=driver_dob]').value   = d.dob     || '';
+});
+</script>
+{% endif %}
 {% endblock %}

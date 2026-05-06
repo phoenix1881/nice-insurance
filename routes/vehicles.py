@@ -39,16 +39,23 @@ def vehicle_list():
 @employee_required
 def vehicle_create():
     auto_policies = query(
-        """SELECT ap.AUTO_POLICY_ID, c.CUSTOMER_FNAME, c.CUSTOMER_LNAME
+        """SELECT ap.AUTO_POLICY_ID, ap.STATUS, c.CUSTOMER_FNAME, c.CUSTOMER_LNAME
            FROM NTV_AUTO_POLICY ap
            JOIN NTV_CUSTOMER c ON c.CUSTOMER_ID = ap.CUSTOMER_ID
+           WHERE ap.STATUS IN ('C','P')
            ORDER BY c.CUSTOMER_LNAME"""
+    )
+    all_drivers = query(
+        """SELECT d.DRIVER_ID, d.LICENSE_NUM, d.DRIVER_FNAME, d.DRIVER_LNAME, d.DRIVER_DOB
+           FROM NTV_DRIVER d ORDER BY d.DRIVER_LNAME, d.DRIVER_FNAME"""
     )
     if request.method == 'POST':
         data = _parse_vehicle()
-        if data is None:
+        ddata = _parse_driver_inline()
+        if data is None or ddata is None:
             return render_template('vehicles/form.html', action='Create',
-                                   vehicle=None, auto_policies=auto_policies)
+                                   vehicle=None, auto_policies=auto_policies,
+                                   driver=None, all_drivers=all_drivers)
         conn = get_db()
         cur = conn.cursor()
         try:
@@ -59,8 +66,14 @@ def vehicle_create():
                 (data['vin'], data['make'], data['model'], data['year'],
                  data['vstatus'], data['policy_id'])
             )
+            vid = cur.lastrowid
+            cur.execute(
+                """INSERT INTO NTV_DRIVER (LICENSE_NUM,DRIVER_FNAME,DRIVER_LNAME,DRIVER_DOB,VEHICLE_ID)
+                   VALUES (%s,%s,%s,%s,%s)""",
+                (ddata['lic'], ddata['fname'], ddata['lname'], ddata['dob'], vid)
+            )
             conn.commit()
-            flash('Vehicle added.', 'success')
+            flash('Vehicle and primary driver added.', 'success')
             return redirect(url_for('vehicles.vehicle_list'))
         except Exception as e:
             conn.rollback()
@@ -68,7 +81,8 @@ def vehicle_create():
         finally:
             cur.close()
     return render_template('vehicles/form.html', action='Create',
-                           vehicle=None, auto_policies=auto_policies)
+                           vehicle=None, auto_policies=auto_policies,
+                           driver=None, all_drivers=all_drivers)
 
 
 @vehicles_bp.route('/vehicles/<int:vid>/edit', methods=['GET', 'POST'])
@@ -79,16 +93,21 @@ def vehicle_edit(vid):
     if not vehicle:
         abort(404)
     auto_policies = query(
-        """SELECT ap.AUTO_POLICY_ID, c.CUSTOMER_FNAME, c.CUSTOMER_LNAME
+        """SELECT ap.AUTO_POLICY_ID, ap.STATUS, c.CUSTOMER_FNAME, c.CUSTOMER_LNAME
            FROM NTV_AUTO_POLICY ap
            JOIN NTV_CUSTOMER c ON c.CUSTOMER_ID = ap.CUSTOMER_ID
-           ORDER BY c.CUSTOMER_LNAME"""
+           WHERE ap.STATUS IN ('C','P')
+              OR ap.AUTO_POLICY_ID = %s
+           ORDER BY c.CUSTOMER_LNAME""",
+        (vehicle['AUTO_POLICY_ID'],)
     )
+    driver = query("SELECT * FROM NTV_DRIVER WHERE VEHICLE_ID=%s", (vid,), one=True)
     if request.method == 'POST':
         data = _parse_vehicle()
         if data is None:
             return render_template('vehicles/form.html', action='Edit',
-                                   vehicle=vehicle, auto_policies=auto_policies)
+                                   vehicle=vehicle, auto_policies=auto_policies,
+                                   driver=driver, all_drivers=[])
         conn = get_db()
         cur = conn.cursor()
         try:
@@ -109,7 +128,8 @@ def vehicle_edit(vid):
         finally:
             cur.close()
     return render_template('vehicles/form.html', action='Edit',
-                           vehicle=vehicle, auto_policies=auto_policies)
+                           vehicle=vehicle, auto_policies=auto_policies,
+                           driver=driver, all_drivers=[])
 
 
 @vehicles_bp.route('/vehicles/<int:vid>/delete', methods=['POST'])
@@ -279,3 +299,15 @@ def _parse_driver():
         flash('Invalid vehicle.', 'danger')
         return None
     return dict(lic=lic, fname=fname, lname=lname, dob=dob, vid=vid)
+
+
+def _parse_driver_inline():
+    """Parse driver fields submitted inline on the vehicle create form."""
+    lic   = request.form.get('license_num', '').strip().upper()
+    fname = request.form.get('driver_fname', '').strip()
+    lname = request.form.get('driver_lname', '').strip()
+    dob   = request.form.get('driver_dob', '')
+    if not all([lic, fname, lname, dob]):
+        flash('Primary driver details are required.', 'danger')
+        return None
+    return dict(lic=lic, fname=fname, lname=lname, dob=dob)

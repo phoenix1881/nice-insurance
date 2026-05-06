@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Property — NICE Insurance{% endblock %}
+{% block content %}
+
+<nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice mb-2">
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('policies.property_list') }}">Properties</a></li>
+  <li class="breadcrumb-item active">{{ action }}</li>
+</ol></nav>
+
+<div class="card mx-auto" style="max-width:620px;">
+  <div class="card-header-nice">
+    <i class="bi bi-house-door me-2"></i>{{ action }} Property
+  </div>
+  <div class="card-body p-4">
+    <form method="POST" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="mb-3">
+        <label class="form-label">Linked Home Policy <span class="text-danger">*</span></label>
+        <select class="form-select" name="home_policy_id" required>
+          <option value="">— Select policy —</option>
+          {% for hp in home_policies %}
+          <option value="{{ hp.HOME_POLICY_ID }}"
+            {{ 'selected' if prop and prop.HOME_POLICY_ID == hp.HOME_POLICY_ID }}>
+            #{{ hp.HOME_POLICY_ID }} — {{ hp.CUSTOMER_FNAME }} {{ hp.CUSTOMER_LNAME }}
+            ({{ 'Current' if hp.STATUS == 'C' else 'Pending' }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col">
+          <label class="form-label">Purchase Date <span class="text-danger">*</span></label>
+          <input type="date" class="form-control" name="purchase_date" required
+                 value="{{ prop.PURCHASE_DATE if prop else '' }}">
+        </div>
+        <div class="col">
+          <label class="form-label">Purchase Value ($) <span class="text-danger">*</span></label>
+          <div class="input-group">
+            <span class="input-group-text">$</span>
+            <input type="number" class="form-control" name="purchase_value" step="0.01" min="1" required
+                   value="{{ prop.PURCHASE_VALUE if prop else '' }}">
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col">
+          <label class="form-label">Home Area (sq ft) <span class="text-danger">*</span></label>
+          <input type="number" class="form-control" name="home_area" step="0.01" min="1" required
+                 value="{{ prop.HOME_AREA if prop else '' }}">
+        </div>
+        <div class="col">
+          <label class="form-label">Home Type <span class="text-danger">*</span></label>
+          <select class="form-select" name="home_type" required>
+            <option value="">— Select —</option>
+            <option value="S" {{ 'selected' if prop and prop.HOME_TYPE == 'S' }}>Single-family</option>
+            <option value="M" {{ 'selected' if prop and prop.HOME_TYPE == 'M' }}>Multi-family</option>
+            <option value="C" {{ 'selected' if prop and prop.HOME_TYPE == 'C' }}>Condominium</option>
+            <option value="T" {{ 'selected' if prop and prop.HOME_TYPE == 'T' }}>Townhouse</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-4">
+          <label class="form-label">Swimming Pool</label>
+          <select class="form-select" name="swimming_pool">
+            <option value="" {{ 'selected' if not prop or not prop.SWIMMING_POOL }}>None</option>
+            <option value="U" {{ 'selected' if prop and prop.SWIMMING_POOL == 'U' }}>Underground</option>
+            <option value="O" {{ 'selected' if prop and prop.SWIMMING_POOL == 'O' }}>Overground</option>
+            <option value="I" {{ 'selected' if prop and prop.SWIMMING_POOL == 'I' }}>Indoor</option>
+            <option value="M" {{ 'selected' if prop and prop.SWIMMING_POOL == 'M' }}>Multiple</option>
+          </select>
+        </div>
+        <div class="col-md-8 d-flex align-items-end gap-3 pb-2">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" name="auto_fire_notif"
+                   id="auto_fire_notif" value="1"
+                   {{ 'checked' if prop and prop.AUTO_FIRE_NOTIF }}>
+            <label class="form-check-label" for="auto_fire_notif">Auto Fire Alarm</label>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" name="home_security_system"
+                   id="home_security_system" value="1"
+                   {{ 'checked' if prop and prop.HOME_SECURITY_SYSTEM }}>
+            <label class="form-check-label" for="home_security_system">Security System</label>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" name="basement"
+                   id="basement" value="1"
+                   {{ 'checked' if prop and prop.BASEMENT }}>
+            <label class="form-check-label" for="basement">Basement</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-nice-primary px-4">
+          <i class="bi bi-check-lg me-1"></i>{{ action }} Property
+        </button>
+        <a href="{{ url_for('policies.property_list') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

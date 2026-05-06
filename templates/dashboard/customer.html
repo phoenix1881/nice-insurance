@@ -34,13 +34,14 @@
       </p>
       <div class="dash-ctas">
         {% if not home_policies and not auto_policies %}
-        <a href="{{ url_for('policies.auto_apply') }}" class="btn-press">
-          <span>Begin a Policy</span><span class="ar">→</span>
+        <a href="{{ url_for('policies.customer_apply') }}" class="btn-press">
+          <span>Apply for Coverage</span><span class="ar">→</span>
         </a>
         {% else %}
         <a href="{{ url_for('policies.auto_apply') }}" class="btn-press">
           <span>Apply for Auto</span><span class="ar">→</span>
         </a>
+        <a href="{{ url_for('policies.home_apply') }}" class="btn-link-edit">Apply for Home →</a>
         {% endif %}
         <a href="{{ url_for('payments.home_payments') }}" class="btn-link-edit">View payment history →</a>
       </div>
@@ -151,13 +152,18 @@
         <dt>Status</dt>
         <dd>
           {% if p.STATUS == 'C' %}<span class="tag tag-ok">Current</span>
+          {% elif p.STATUS == 'P' %}<span class="tag" style="background:#fff3cd;color:#856404;border:1px solid #ffc107;">⏳ Pending Review</span>
           {% else %}<span class="tag tag-x">Expired</span>{% endif %}
         </dd>
         <dt>Term</dt><dd>{{ p.START_DATE }} → {{ p.END_DATE }}</dd>
       </dl>
       <footer class="sc-foot">
+        {% if p.STATUS == 'P' %}
+        <span style="color:#856404;font-size:.75rem;">Awaiting employee activation</span>
+        {% else %}
         <a class="sc-pay" href="{{ url_for('payments.home_payment_create') }}">Pay invoice →</a>
         <a class="sc-pay" href="{{ url_for('invoices.home_invoices') }}">View invoices</a>
+        {% endif %}
       </footer>
     </article>
     {% endfor %}
@@ -174,13 +180,18 @@
         <dt>Status</dt>
         <dd>
           {% if p.STATUS == 'C' %}<span class="tag tag-ok">Current</span>
+          {% elif p.STATUS == 'P' %}<span class="tag" style="background:#fff3cd;color:#856404;border:1px solid #ffc107;">⏳ Pending Review</span>
           {% else %}<span class="tag tag-x">Expired</span>{% endif %}
         </dd>
         <dt>Term</dt><dd>{{ p.START_DATE }} → {{ p.END_DATE }}</dd>
       </dl>
       <footer class="sc-foot">
+        {% if p.STATUS == 'P' %}
+        <span style="color:#856404;font-size:.75rem;">Awaiting employee activation</span>
+        {% else %}
         <a class="sc-pay" href="{{ url_for('payments.auto_payment_create') }}">Pay invoice →</a>
         <a class="sc-pay" href="{{ url_for('invoices.auto_invoices') }}">View invoices</a>
+        {% endif %}
       </footer>
     </article>
     {% endfor %}
@@ -254,28 +265,34 @@
             <span class="qa-meta">2 min</span>
             <span class="qa-arrow">→</span>
           </a>
-          <a class="qa" href="{{ url_for('payments.home_payment_create') }}">
+          <a class="qa is-primary" href="{{ url_for('policies.home_apply') }}">
             <span class="qa-num">02.</span>
+            <span class="qa-label">Apply for Home Insurance</span>
+            <span class="qa-meta">2 min</span>
+            <span class="qa-arrow">→</span>
+          </a>
+          <a class="qa" href="{{ url_for('payments.home_payment_create') }}">
+            <span class="qa-num">03.</span>
             <span class="qa-label">Pay Home Invoice</span>
             <span class="qa-arrow">→</span>
           </a>
           <a class="qa" href="{{ url_for('payments.auto_payment_create') }}">
-            <span class="qa-num">03.</span>
+            <span class="qa-num">04.</span>
             <span class="qa-label">Pay Auto Invoice</span>
             <span class="qa-arrow">→</span>
           </a>
           <a class="qa" href="{{ url_for('invoices.home_invoices') }}">
-            <span class="qa-num">04.</span>
+            <span class="qa-num">05.</span>
             <span class="qa-label">Home Invoices</span>
             <span class="qa-arrow">→</span>
           </a>
           <a class="qa" href="{{ url_for('invoices.auto_invoices') }}">
-            <span class="qa-num">05.</span>
+            <span class="qa-num">06.</span>
             <span class="qa-label">Auto Invoices</span>
             <span class="qa-arrow">→</span>
           </a>
           <a class="qa" href="{{ url_for('payments.home_payments') }}">
-            <span class="qa-num">06.</span>
+            <span class="qa-num">07.</span>
             <span class="qa-label">Payment History</span>
             <span class="qa-arrow">→</span>
           </a>

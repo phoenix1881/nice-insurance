@@ -65,14 +65,25 @@
                    class="btn btn-sm btn-outline-secondary">
                   <i class="bi bi-pencil"></i>
                 </a>
+                {% if current_user.is_superuser %}
+                {# Superuser: open hard-delete modal #}
+                <button class="btn btn-sm btn-danger"
+                        onclick="openHardDelete({{ c.CUSTOMER_ID }}, '{{ c.CUSTOMER_FNAME }} {{ c.CUSTOMER_LNAME }}')"
+                        title="Hard delete (superuser)">
+                  <i class="bi bi-trash-fill"></i>
+                </button>
+                {% else %}
+                {# Regular employee: soft delete (blocked if policies exist) #}
                 <form method="POST"
                       action="{{ url_for('customers.delete', cid=c.CUSTOMER_ID) }}"
-                      class="delete-form d-inline">
+                      class="d-inline"
+                      onsubmit="return confirm('Delete customer {{ c.CUSTOMER_FNAME }} {{ c.CUSTOMER_LNAME }}? This only works if they have no policies.')">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button class="btn btn-sm btn-outline-danger" type="submit">
+                  <button class="btn btn-sm btn-outline-danger" type="submit" title="Delete (only if no policies)">
                     <i class="bi bi-trash"></i>
                   </button>
                 </form>
+                {% endif %}
               </div>
             </td>
           </tr>
@@ -89,4 +100,61 @@
     {% endif %}
   </div>
 </div>
+
+{% if current_user.is_superuser %}
+<!-- Hard-delete confirmation modal (superuser only) -->
+<div class="modal fade" id="hardDeleteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-danger">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill me-2"></i>Hard Delete Customer</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>You are about to <strong>permanently delete</strong> all records for:</p>
+        <p class="fs-5 fw-bold text-danger" id="hdModalName"></p>
+        <p class="text-muted small">This will cascade-delete all policies, vehicles, homes, invoices, payments and the login account. <strong>This cannot be undone.</strong></p>
+        <hr>
+        <label class="form-label">Type <code>DELETE</code> to confirm:</label>
+        <input type="text" class="form-control" id="hdConfirmInput" placeholder="DELETE" autocomplete="off">
+        <div id="hdConfirmError" class="text-danger small mt-1 d-none">You must type DELETE exactly.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form method="POST" id="hdForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="confirm_text" id="hdConfirmHidden" value="">
+          <button type="submit" class="btn btn-danger" id="hdSubmitBtn" disabled>
+            <i class="bi bi-trash-fill me-1"></i>Permanently Delete
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if current_user.is_superuser %}
+<script>
+function openHardDelete(cid, name) {
+  document.getElementById('hdModalName').textContent = name + ' (#' + cid + ')';
+  document.getElementById('hdForm').action = '/customers/' + cid + '/delete';
+  document.getElementById('hdConfirmInput').value = '';
+  document.getElementById('hdConfirmHidden').value = '';
+  document.getElementById('hdSubmitBtn').disabled = true;
+  document.getElementById('hdConfirmError').classList.add('d-none');
+  new bootstrap.Modal(document.getElementById('hardDeleteModal')).show();
+}
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('hdConfirmInput').addEventListener('input', function() {
+    const ok = this.value.trim() === 'DELETE';
+    document.getElementById('hdConfirmHidden').value = this.value.trim();
+    document.getElementById('hdSubmitBtn').disabled = !ok;
+    document.getElementById('hdConfirmError').classList.toggle('d-none', ok || !this.value);
+  });
+});
+</script>
+{% endif %}
 {% endblock %}

@@ -6,30 +6,11 @@
     <div class="auth-top">
       <div class="auth-mark">NI</div>
       <h2 class="auth-title">Create account</h2>
-      <p class="auth-sub">Join NICE Insurance today</p>
+      <p class="auth-sub">Create your customer account</p>
     </div>
     <div class="auth-body">
       <form method="POST" action="{{ url_for('auth.register') }}" novalidate id="regForm">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <!-- Role selector -->
-        <p class="form-section-title">Account Type</p>
-        <div class="d-flex gap-3 mb-4">
-          <div class="form-check flex-fill">
-            <input class="form-check-input" type="radio" name="role" id="roleCustomer"
-                   value="customer" checked onchange="toggleCustomerFields(true)">
-            <label class="form-check-label" for="roleCustomer">
-              <i class="bi bi-person me-1"></i>Customer
-            </label>
-          </div>
-          <div class="form-check flex-fill">
-            <input class="form-check-input" type="radio" name="role" id="roleEmployee"
-                   value="employee" onchange="toggleCustomerFields(false)">
-            <label class="form-check-label" for="roleEmployee">
-              <i class="bi bi-building me-1"></i>Employee
-            </label>
-          </div>
-        </div>
 
         <!-- Login credentials -->
         <p class="form-section-title">Login Credentials</p>
@@ -48,6 +29,9 @@
               <span class="input-group-text"><i class="bi bi-lock"></i></span>
               <input type="password" class="form-control" id="password" name="password"
                      placeholder="Min 8 chars" required minlength="8">
+              <button class="btn btn-outline-secondary" type="button" id="togglePwd">
+                <i class="bi bi-eye"></i>
+              </button>
             </div>
           </div>
           <div class="col">
@@ -56,6 +40,9 @@
               <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
               <input type="password" class="form-control" id="confirm" name="confirm"
                      placeholder="Repeat password" required>
+              <button class="btn btn-outline-secondary" type="button" id="toggleConfirm">
+                <i class="bi bi-eye"></i>
+              </button>
             </div>
           </div>
         </div>
@@ -91,7 +78,7 @@
               <input type="text" class="form-control" id="zip" name="zip" placeholder="10001">
             </div>
           </div>
-          <div class="row g-3 mb-4">
+          <div class="row g-3 mb-3">
             <div class="col">
               <label class="form-label" for="gender">Gender <span class="text-muted">(optional)</span></label>
               <select class="form-select" id="gender" name="gender">
@@ -107,6 +94,32 @@
                 <option value="M">Married</option>
                 <option value="W">Widow/Widower</option>
               </select>
+            </div>
+          </div>
+
+          <!-- Insurance type selection -->
+          <p class="form-section-title mt-2">Insurance Type</p>
+          <div class="mb-4">
+            <label class="form-label">I need coverage for <span class="text-danger">*</span></label>
+            <div class="d-flex gap-3 flex-wrap">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="cust_type" id="typeA" value="A" checked>
+                <label class="form-check-label" for="typeA">
+                  <i class="bi bi-car-front me-1"></i>Auto only
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="cust_type" id="typeH" value="H">
+                <label class="form-check-label" for="typeH">
+                  <i class="bi bi-house me-1"></i>Home only
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="cust_type" id="typeB" value="B">
+                <label class="form-check-label" for="typeB">
+                  <i class="bi bi-house me-1"></i><i class="bi bi-car-front me-1"></i>Both Home &amp; Auto
+                </label>
+              </div>
             </div>
           </div>
         </div>
@@ -125,13 +138,19 @@
 
 {% block scripts %}
 <script>
-function toggleCustomerFields(show) {
-  const fields = document.getElementById('customerFields');
-  fields.style.display = show ? '' : 'none';
-  fields.querySelectorAll('input, select').forEach(el => {
-    el.required = show && el.id !== 'gender';
+function makeToggle(btnId, inputId) {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    const inp = document.getElementById(inputId);
+    const icon = this.querySelector('i');
+    if (inp.type === 'password') { inp.type = 'text';     icon.className = 'bi bi-eye-slash'; }
+    else                         { inp.type = 'password'; icon.className = 'bi bi-eye'; }
   });
 }
+makeToggle('togglePwd',     'password');
+makeToggle('toggleConfirm', 'confirm');
+
 document.getElementById('regForm').addEventListener('submit', function(e) {
   if (document.getElementById('password').value !== document.getElementById('confirm').value) {
     e.preventDefault();

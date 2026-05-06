@@ -466,6 +466,12 @@ code, kbd, .font-monospace {
   color: var(--text-1) !important;
   border-color: var(--border-hi) !important;
 }
+/* Inside input-groups the pill radius breaks layout — use flat right-cap instead */
+.input-group .btn-outline-secondary {
+  border-radius: 0 var(--r-sm) var(--r-sm) 0 !important;
+  border-left: none !important;
+  z-index: 3;
+}
 .btn-outline-primary {
   color: var(--blue) !important;
   border-color: var(--blue-dim) !important;

@@ -11,8 +11,13 @@ class User(UserMixin):
         self.customer_id = row.get('CUSTOMER_ID')
 
     @property
+    def is_superuser(self):
+        return self.role == 'superuser'
+
+    @property
     def is_employee(self):
-        return self.role == 'employee'
+        # superusers have all employee powers
+        return self.role in ('employee', 'superuser')
 
     @property
     def is_customer(self):

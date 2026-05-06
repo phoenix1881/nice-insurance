@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}Activate Auto Policy #{{ policy.AUTO_POLICY_ID }} — NICE Insurance{% endblock %}
+{% block content %}
+
+<nav aria-label="breadcrumb"><ol class="breadcrumb breadcrumb-nice mb-2">
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('policies.auto_list') }}">Auto Policies</a></li>
+  <li class="breadcrumb-item active">Activate #{{ policy.AUTO_POLICY_ID }}</li>
+</ol></nav>
+
+<div class="card mx-auto" style="max-width:520px;">
+  <div class="card-header-nice d-flex align-items-center gap-2">
+    <i class="bi bi-lightning-charge-fill text-warning"></i>
+    Activate Auto Policy #{{ policy.AUTO_POLICY_ID }}
+  </div>
+  <div class="card-body p-4">
+
+    <div class="alert alert-info py-2 mb-4 small">
+      <i class="bi bi-person me-1"></i>
+      Customer: <strong>{{ policy.CUSTOMER_FNAME }} {{ policy.CUSTOMER_LNAME }}</strong>
+      &nbsp;·&nbsp; Requested start: <strong>{{ policy.START_DATE }}</strong>
+    </div>
+
+    <form method="POST" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="row g-3 mb-3">
+        <div class="col">
+          <label class="form-label">Coverage Start Date <span class="text-danger">*</span></label>
+          <input type="date" class="form-control" name="start_date" required
+                 value="{{ policy.START_DATE }}"
+                 min="{{ today }}">
+          <div class="form-text">Must be today or a future date.</div>
+        </div>
+        <div class="col">
+          <label class="form-label">Coverage End Date <span class="text-danger">*</span></label>
+          <input type="date" class="form-control" name="end_date" required
+                 value="{{ policy.END_DATE }}">
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label">Annual Premium ($) <span class="text-danger">*</span></label>
+        <div class="input-group">
+          <span class="input-group-text">$</span>
+          <input type="number" class="form-control" name="premium"
+                 step="0.01" min="0.01" required placeholder="e.g. 1800.00"
+                 autofocus>
+        </div>
+        <div class="form-text">
+          Monthly invoices will be auto-generated for the full coverage period.
+        </div>
+      </div>
+
+      <div class="alert alert-success d-flex gap-2 align-items-start mb-4 small">
+        <i class="bi bi-shield-check fs-5 mt-1"></i>
+        <div>
+          Activating this policy will set status to <strong>Current</strong> and
+          automatically generate <strong>monthly installment invoices</strong> for the
+          entire coverage period.
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-nice-primary px-4">
+          <i class="bi bi-lightning-charge me-1"></i>Activate &amp; Generate Invoices
+        </button>
+        <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

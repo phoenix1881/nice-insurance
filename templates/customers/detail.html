@@ -54,7 +54,7 @@
       <div class="card-header-nice d-flex justify-content-between align-items-center">
         <span><i class="bi bi-house me-2"></i>Home Policies</span>
         {% if current_user.is_employee %}
-        <a href="{{ url_for('policies.home_create') }}" class="btn btn-sm btn-light">+ New</a>
+        <a href="{{ url_for('policies.home_apply') }}" class="btn btn-sm btn-light">+ New</a>
         {% endif %}
       </div>
       <div class="card-body p-0">
@@ -87,7 +87,7 @@
       <div class="card-header-nice d-flex justify-content-between align-items-center">
         <span><i class="bi bi-car-front me-2"></i>Auto Policies</span>
         {% if current_user.is_employee %}
-        <a href="{{ url_for('policies.auto_create') }}" class="btn btn-sm btn-light">+ New</a>
+        <a href="{{ url_for('policies.auto_apply') }}" class="btn btn-sm btn-light">+ New</a>
         {% endif %}
       </div>
       <div class="card-body p-0">

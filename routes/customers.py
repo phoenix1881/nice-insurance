@@ -15,6 +15,15 @@ def employee_required(f):
     return decorated
 
 
+def superuser_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not current_user.is_authenticated or not current_user.is_superuser:
+            abort(403)
+        return f(*args, **kwargs)
+    return decorated
+
+
 def _set_audit_user():
     """Make the current user's email visible to AFTER UPDATE/DELETE triggers
     via the @app_user MySQL session variable, so NTV_CUSTOMER_HISTORY records
@@ -92,9 +101,15 @@ def create():
                 (data['fname'], data['lname'], data['street'], data['city'],
                  data['state'], data['zip'], data['gender'], data['marital'], data['ctype'])
             )
+            new_cid = cur.lastrowid
             conn.commit()
-            flash('Customer created successfully.', 'success')
-            return redirect(url_for('customers.list_customers'))
+            flash(f'Customer created — now set up their insurance policy.', 'success')
+            # Redirect to policy application pre-selecting this customer
+            ctype = data['ctype']
+            if ctype == 'H':
+                return redirect(url_for('policies.home_apply') + f'?cid={new_cid}')
+            else:
+                return redirect(url_for('policies.auto_apply') + f'?cid={new_cid}')
         except Exception as e:
             conn.rollback()
             flash(f'Error: {e}', 'danger')
@@ -147,12 +162,82 @@ def edit(cid):
 @employee_required
 def delete(cid):
     _set_audit_user()
+
+    # ── Count all policies belonging to this customer ──────────────────────
+    policy_count = query(
+        """SELECT
+             (SELECT COUNT(*) FROM NTV_HOME_POLICY WHERE CUSTOMER_ID=%s) +
+             (SELECT COUNT(*) FROM NTV_AUTO_POLICY  WHERE CUSTOMER_ID=%s) AS n""",
+        (cid, cid), one=True
+    )['n']
+
+    if not current_user.is_superuser:
+        # Regular employees: refuse if any policies exist
+        if policy_count > 0:
+            flash(
+                f'Cannot delete — this customer has {policy_count} policy record(s). '
+                f'Only the system administrator can force-delete customers with policies.',
+                'danger'
+            )
+            return redirect(url_for('customers.list_customers'))
+        # Safe delete: just remove user account + customer row
+        conn = get_db()
+        cur = conn.cursor()
+        try:
+            cur.execute("DELETE FROM NTV_USERS WHERE CUSTOMER_ID=%s", (cid,))
+            cur.execute("DELETE FROM NTV_CUSTOMER WHERE CUSTOMER_ID=%s", (cid,))
+            conn.commit()
+            flash('Customer deleted.', 'success')
+        except Exception as e:
+            conn.rollback()
+            flash(f'Cannot delete — {e}', 'danger')
+        finally:
+            cur.close()
+        return redirect(url_for('customers.list_customers'))
+
+    # ── Superuser: require typed confirmation ──────────────────────────────
+    confirm = request.form.get('confirm_text', '').strip()
+    if confirm != 'DELETE':
+        flash('Hard delete cancelled — you must type DELETE to confirm.', 'warning')
+        return redirect(url_for('customers.list_customers'))
+
+    # Full cascading hard delete
     conn = get_db()
     cur = conn.cursor()
     try:
+        cur.execute("""DELETE p FROM NTV_AUTO_PAYMENT p
+            JOIN NTV_AUTO_INVOICE i  ON p.INVOICE_ID     = i.INVOICE_ID
+            JOIN NTV_AUTO_POLICY  ap ON i.AUTO_POLICY_ID = ap.AUTO_POLICY_ID
+            WHERE ap.CUSTOMER_ID=%s""", (cid,))
+        cur.execute("""DELETE i FROM NTV_AUTO_INVOICE i
+            JOIN NTV_AUTO_POLICY ap ON i.AUTO_POLICY_ID = ap.AUTO_POLICY_ID
+            WHERE ap.CUSTOMER_ID=%s""", (cid,))
+        cur.execute("""DELETE d FROM NTV_DRIVER d
+            JOIN NTV_VEHICLE     v  ON d.VEHICLE_ID     = v.VEHICLE_ID
+            JOIN NTV_AUTO_POLICY ap ON v.AUTO_POLICY_ID = ap.AUTO_POLICY_ID
+            WHERE ap.CUSTOMER_ID=%s""", (cid,))
+        cur.execute("""DELETE v FROM NTV_VEHICLE v
+            JOIN NTV_AUTO_POLICY ap ON v.AUTO_POLICY_ID = ap.AUTO_POLICY_ID
+            WHERE ap.CUSTOMER_ID=%s""", (cid,))
+        cur.execute("DELETE FROM NTV_AUTO_POLICY WHERE CUSTOMER_ID=%s", (cid,))
+
+        cur.execute("""DELETE p FROM NTV_HOME_PAYMENT p
+            JOIN NTV_HOME_INVOICE i  ON p.INVOICE_ID     = i.INVOICE_ID
+            JOIN NTV_HOME_POLICY  hp ON i.HOME_POLICY_ID = hp.HOME_POLICY_ID
+            WHERE hp.CUSTOMER_ID=%s""", (cid,))
+        cur.execute("""DELETE i FROM NTV_HOME_INVOICE i
+            JOIN NTV_HOME_POLICY hp ON i.HOME_POLICY_ID = hp.HOME_POLICY_ID
+            WHERE hp.CUSTOMER_ID=%s""", (cid,))
+        cur.execute("""DELETE h FROM NTV_HOME h
+            JOIN NTV_HOME_POLICY hp ON h.HOME_POLICY_ID = hp.HOME_POLICY_ID
+            WHERE hp.CUSTOMER_ID=%s""", (cid,))
+        cur.execute("DELETE FROM NTV_HOME_POLICY WHERE CUSTOMER_ID=%s", (cid,))
+
+        cur.execute("DELETE FROM NTV_USERS    WHERE CUSTOMER_ID=%s", (cid,))
         cur.execute("DELETE FROM NTV_CUSTOMER WHERE CUSTOMER_ID=%s", (cid,))
+
         conn.commit()
-        flash('Customer deleted.', 'success')
+        flash(f'Customer #{cid} and ALL associated records permanently deleted.', 'success')
     except Exception as e:
         conn.rollback()
         flash(f'Cannot delete — {e}', 'danger')
@@ -177,6 +262,7 @@ def _parse_customer_form():
     if not all([fname, lname, street, city, state, zip_, marital, ctype]):
         flash('All required fields must be filled.', 'danger')
         return None
+
     if marital not in ('M', 'S', 'W'):
         flash('Invalid marital status.', 'danger')
         return None
